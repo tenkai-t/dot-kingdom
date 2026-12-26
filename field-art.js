@@ -1,12 +1,12 @@
-/* Dot Kingdom • field sprites, native grid 32 dots per tile. */
+/* Star lanterns · Dot Kingdom field cast. One 32×32 pixel grid per world tile. */
 const FieldArt = ((player) => {
   "use strict";
-  const outline = "#211c37",
+  const K = "#211c37",
     PI = Math.PI,
     tau = PI * 2,
     { cos, sin, round, abs, floor, sqrt } = Math;
   const p = {
-    k: outline,
+    k: K,
     n: "#322442",
     d: "#4a2840",
     b: "#74373c",
@@ -130,21 +130,6 @@ const FieldArt = ((player) => {
       if (j < 0.62) star(xx, yy, round(sin(j * 5) * 1.6), clr);
     }
   }
-  function shoe(x, y, side, front, id) {
-    const color = id === 1 ? "Q" : id === 2 ? "A" : "b";
-    rect("k", x - 2, y - 6, 5, 6);
-    rect("N", x - 1, y - 6, 3, 3);
-    rect(color, x - 1, y - 4, 3, 3);
-    rect(id === 0 ? "u" : "g", x - 1, y - 4, 3);
-    rect("k", x - 2, y - 2, side ? 6 : 5, 2);
-    rect(front ? (id === 1 ? "q" : "a") : color, x - 1, y - 2, side ? 4 : 3);
-  }
-  function hand(x, y, id, far) {
-    disc("k", x, y, 2, 2);
-    rect(far ? "b" : "f", x - 1, y - 1, 3, 3);
-    rect(id === 0 ? "a" : "s", x - 1, y - 1, 3, 2);
-    rect(id === 0 ? "u" : "i", x, y - 1);
-  }
 
   const R = rect,
     D = disc,
@@ -175,25 +160,4857 @@ const FieldArt = ((player) => {
     D: "#6e2660",
     K: "#393054",
   });
-  let t, side, back, walk, cast, beat, act, ph, v, y, f, hit, id, shut;
-  const hairColors = [
-    ["#50243a", "#974330", "#d5713f", "#ffb866"],
-    ["#aa5133", "#e39344", "#ffd566", "#fff89e"],
-    ["#684395", "#9572ce", "#d8adfa", "#fff3ff"],
+  const both = [-1, 1];
+  const catalog = [
+    [2, "mahoutsukai", "魔法使い", "星降りの杖", 1.35, "JVZ", "ALUw", "Vc"],
+    [3, "kishi", "騎士", "蒼天の盾", 1.48, "BAL", "dbau", "cC"],
+    [6, "yumitsukai", "弓使い", "風切りの矢", 1.64, "GeT", "baoX", "eE"],
+    [4, "ninja", "忍者", "流星手裏剣", 1.92, "IJV", "kNAL", "VZ"],
+    [20, "dwarf", "ドワーフ", "大地割り", 1.38, "baY", "baoY", "eT"],
+    [21, "samurai", "サムライ", "紅葉一閃", 1.55, "vRh", "kNAL", "aY"],
+    [22, "witch", "魔女", "三日月の魔法", 1.38, "DVZ", "DqPF", "VZ"],
+    [45, "elf", "エルフ", "森の祝福", 1.42, "GeE", "mYgy", "eT"],
+    [63, "bard", "吟遊詩人", "旅立ちの旋律", 1.53, "GSc", "baou", "cC"],
+    [34, "king", "王様", "王家の紋章", 1.22, "vrh", "ALUw", "cC"],
+    [59, "rabbit", "ウサギ", "月への跳躍", 1.85],
+    [18, "kinoko", "キノコ", "虹色の胞子", 1.53],
+    [26, "bat", "コウモリ", "月夜の音波", 1.74],
+    [14, "obake", "おばけ", "鬼火の輪", 1.26],
+    [48, "wolf", "オオカミ", "銀月の遠吠え", 1.64],
+    [25, "goblin", "ゴブリン", "石つぶて", 1.64],
+    [49, "mimic", "ミミック", "宝箱の一噛み", 1.36],
+    [29, "golem", "ゴーレム", "水晶の鉄拳", 1.04],
+    [81, "ogre", "オーガ", "巨岩砕き", 1.16],
+    [9, "maou", "魔王", "宵闇の翼", 1.13],
+  ].map(([id, key, name, skill, rate, fabric, hair, eyes], i) => ({
+    id,
+    key,
+    name,
+    skill,
+    rate,
+    fabric,
+    hair,
+    eyes,
+    group: i < 10 ? 0 : 1,
+  }));
+  // Starlit costumes. Colors run from shadow to highlight. Gear and motion belong to the species.
+  const wardrobe = {
+    5: "vrh kNAL cC cutlass sash 潮風の一閃",
+    7: "LUw dbau aY pan apron ふわふわオムレツ",
+    8: "ALw kNAL cC flag tank 星への一歩",
+    10: "IGT GSeT qP bone torn 亡者の手",
+    11: "LUw mYgy cC harp long robe wings 天上の調べ",
+    17: "ALU ALUw VZ bone rib 骨の舞",
+    24: "GSe dbou eE dagger mask 藤色の煙幕",
+    30: "tvr KJVL rP glass cape 真紅の契り",
+    31: "LUw ALUw eE flask coat 星屑の実験",
+    32: "Gey bmou aY rake apron 豊穣の芽",
+    33: "vrh kNAL vq fan long robe 紅白の祈り",
+    35: "QqP NVZl eE veil long robe 花びらの舞",
+    36: "bmX mYgy cC rope sash 投げ縄",
+    37: "baY baou aY axe fur 岩砕き",
+    38: "mYX bmou eE lens pack 遺跡調査",
+    39: "QPw DqPF Ge firstaid long apron 花の手当て",
+    40: "VcC tvRh VZ clubs coat 虹色ジャグリング",
+    41: "QqP DqPF VZ star long robe 星のリボン",
+    42: "KAL kNAL gY claw fur 銀の爪",
+    43: "INV ALUw qP scythe robe 冥界の刃",
+    44: "BcC moXy cC punch cape 流星拳",
+    46: "tvR NVZl rY fork wings 紅蓮の炎",
+    60: "BcC ALUw cC lance plate 飛竜突き",
+    61: "kNA ALUw VZ dagger mask 影走り",
+    62: "IVZ NVZl qP orb robe 魂の灯火",
+    64: "vRY kNAL aY punch sash 気功の一撃",
+    65: "BJL dbau cC baton coat 星の合図",
+    66: "vRY kNAL cC spray tank 放水",
+    67: "bmY baou eE plane sash 紙飛行機",
+    68: "IAL dbou cC book pack 知恵のひらめき",
+    69: "baY ALUw aY hammer apron 星鉄の鍛錬",
+    70: "ALw mYgy Ge lance long wings plate 光の槍",
+    71: "cCl kJAL cC flake long robe 雪の結晶",
+    72: "GeT GSeE gY cucumber shell 水の輪",
+    73: "NKV ALUw rY leaf wings 山の突風",
+    74: "vrh NVZl gY club fur 雷の一撃",
+    75: "tvh kNAL cC sabre cape 大海の号令",
+    76: "vRh ALUw cC gift coat 星の贈り物",
+    77: "eTE DqPF Ge wand long wings robe 妖精の花粉",
+    78: "INL ALUw cC tea long apron お茶の時間",
+    79: "DqP kNVZ qP kunai sash long 花影手裏剣",
+    80: "moY baou qP club fur 大地の震動",
+    100: "vRh baoX aY bread apron child 焼きたてパン",
+    101: "BcC dbau eE kite pack child 風の凧",
+  };
+  const wild = {
+    12: "星のレーザー",
+    15: "ねこパンチ",
+    19: "笹の舞",
+    27: "氷すべり",
+    28: "大跳躍",
+    47: "虹の角",
+    50: "銀糸の網",
+    52: "蜜のしずく",
+    53: "墨の煙幕",
+    54: "火の粉の渦",
+    55: "包帯の舞",
+    56: "花のとげ",
+    57: "雪つぶて",
+    58: "はばたき",
+    82: "天空の羽",
+    83: "森の力",
+    84: "砂けむり突進",
+    85: "綿雲の夢",
+    86: "夜空の羽音",
+    87: "波のしずく",
+    88: "はさみ打ち",
+    89: "甲羅の守り",
+    90: "石翼の咆哮",
+    91: "大地の歌",
+    92: "角の突進",
+    93: "七つ星の舞",
+    94: "水光の傘",
+    95: "魔眼の光",
+    96: "太古の息吹",
+    97: "きつね火",
+    98: "お手",
+    99: "ひまわりの種",
+  };
+  const roster = [
+    [0, "yuusha", "勇者"],
+    [1, "hime", "お姫様"],
+    [2, "mahoutsukai", "魔法使い"],
+    [3, "kishi", "騎士"],
+    [4, "ninja", "忍者"],
+    [5, "kaizoku", "海賊"],
+    [6, "yumitsukai", "弓使い"],
+    [7, "cook", "コック"],
+    [8, "uchuu", "宇宙飛行士"],
+    [9, "maou", "魔王"],
+    [10, "zombie", "ゾンビ"],
+    [11, "tenshi", "天使"],
+    [12, "robot", "ロボット"],
+    [13, "slime", "スライム"],
+    [14, "obake", "おばけ"],
+    [15, "neko", "ねこ"],
+    [16, "dragon", "ドラゴン"],
+    [17, "gaikotsu", "ガイコツ"],
+    [18, "kinoko", "キノコ"],
+    [19, "panda", "パンダ"],
+    [20, "dwarf", "ドワーフ"],
+    [21, "samurai", "サムライ"],
+    [22, "witch", "魔女"],
+    [23, "priest", "僧侶"],
+    [24, "thief", "盗賊"],
+    [25, "goblin", "ゴブリン"],
+    [26, "bat", "コウモリ"],
+    [27, "penguin", "ペンギン"],
+    [28, "frog", "カエル"],
+    [29, "golem", "ゴーレム"],
+    [30, "vampire", "ヴァンパイア"],
+    [31, "scientist", "博士"],
+    [32, "farmer", "農夫"],
+    [33, "miko", "巫女"],
+    [34, "king", "王様"],
+    [35, "dancer", "踊り子"],
+    [36, "cowboy", "カウボーイ"],
+    [37, "barbarian", "バーバリアン"],
+    [38, "explorer", "探検家"],
+    [39, "nurse", "ナース"],
+    [40, "clown", "ピエロ"],
+    [41, "magicgirl", "魔法少女"],
+    [42, "werewolf", "狼男"],
+    [43, "reaper", "死神"],
+    [44, "hero", "ヒーロー"],
+    [45, "elf", "エルフ"],
+    [46, "devil", "悪魔"],
+    [47, "unicorn", "ユニコーン"],
+    [48, "wolf", "オオカミ"],
+    [49, "mimic", "ミミック"],
+    [50, "spider", "クモ"],
+    [51, "snake", "ヘビ"],
+    [52, "bee", "ミツバチ"],
+    [53, "octopus", "タコ"],
+    [54, "flame", "ほのお"],
+    [55, "mummy", "ミイラ"],
+    [56, "cactus", "サボテン"],
+    [57, "snowman", "雪だるま"],
+    [58, "chick", "ヒヨコ"],
+    [59, "rabbit", "ウサギ"],
+    [60, "dragoon", "竜騎士"],
+    [61, "assassin", "暗殺者"],
+    [62, "necromancer", "死霊術師"],
+    [63, "bard", "吟遊詩人"],
+    [64, "monk", "武闘家"],
+    [65, "police", "警察官"],
+    [66, "firefighter", "消防士"],
+    [67, "pilot", "パイロット"],
+    [68, "student", "学生"],
+    [69, "blacksmith", "鍛冶屋"],
+    [70, "valkyrie", "ヴァルキリー"],
+    [71, "yukionna", "雪女"],
+    [72, "kappa", "河童"],
+    [73, "tengu", "天狗"],
+    [74, "oni", "鬼"],
+    [75, "captain", "海賊船長"],
+    [76, "santa", "サンタ"],
+    [77, "fairy", "妖精"],
+    [78, "maid", "メイド"],
+    [79, "kunoichi", "くのいち"],
+    [80, "cyclops", "サイクロプス"],
+    [81, "ogre", "オーガ"],
+    [82, "pegasus", "ペガサス"],
+    [83, "bear", "くま"],
+    [84, "pig", "ブタ"],
+    [85, "sheep", "ヒツジ"],
+    [86, "owl", "フクロウ"],
+    [87, "fish", "サカナ"],
+    [88, "crab", "カニ"],
+    [89, "turtle", "カメ"],
+    [90, "gargoyle", "ガーゴイル"],
+    [91, "mandrake", "マンドラゴラ"],
+    [92, "beetle", "カブトムシ"],
+    [93, "ladybug", "テントウムシ"],
+    [94, "jelly", "クラゲ"],
+    [95, "eyeball", "目玉"],
+    [96, "dino", "恐竜"],
+    [97, "fox", "キツネ"],
+    [98, "dog", "イヌ"],
+    [99, "hamster", "ハムスター"],
+    [100, "bakerChild", "パン屋の子"],
+    [101, "villageBoy", "村の少年"],
+  ];
+  for (const [n, key, name] of roster) {
+    if (wardrobe[n]) {
+      const [fabric, hair, eyes, gear, ...detail] = wardrobe[n].split(" ");
+      const skill = detail.pop();
+      catalog.push({
+        id: n,
+        key,
+        name,
+        skill,
+        fabric,
+        hair,
+        eyes,
+        gear,
+        detail,
+        rate: [37, 43, 69, 80].includes(n)
+          ? 1.21
+          : [24, 61, 79, 101].includes(n)
+            ? 1.88
+            : 1.43 + (n % 5) * 0.06,
+      });
+    } else if (wild[n])
+      catalog.push({
+        id: n,
+        key,
+        name,
+        skill: wild[n],
+        rate: 1.26 + (n % 7) * 0.1,
+      });
+  }
+  let outfit;
+  function has(tag) {
+    return outfit.detail.includes(tag);
+  }
+
+  const indexById = new Map(catalog.map((o) => [o.id, o]));
+  let A,
+    B,
+    C,
+    t,
+    id,
+    side,
+    back,
+    walk,
+    cast,
+    step,
+    beat,
+    shut,
+    ph,
+    act,
+    hit,
+    v,
+    lift,
+    F,
+    Y,
+    hero,
+    girl,
+    eyes;
+  const steel = false;
+  function renderActor(g, i, x, b, time, mode = "idle", dir = "front") {
+    const o = indexById.get(i);
+    if (!o) return false;
+    outfit = o;
+    t = time;
+    id = i;
+    side = dir === "right" || dir === "left";
+    back = dir === "back";
+    walk = mode === "walk";
+    cast = mode === "cast" && !back;
+    hero = o.gear ? !has("long") : ![6, 22, 45].includes(i);
+    girl = !hero;
+    eyes = o.eyes;
+    p.k = "#1b193e";
+    p.s =
+      {
+        10: "#88cda5",
+        17: "#e5f3fe",
+        30: "#ffe7de",
+        42: "#8e9bc1",
+        46: "#e9b6fc",
+        71: "#ffefef",
+        72: "#54c693",
+        73: "#ff694c",
+        74: "#fa6954",
+        80: "#ffbc73",
+      }[i] || "#ffe2c0";
+    if (o.fabric) {
+      [A, B, C] = o.fabric.split("");
+      for (let n = 1; n <= 4; n++) p[n] = p[o.hair[n - 1]];
+    }
+    step = t * tau * o.rate;
+    v = walk ? sin(step) : 0;
+    beat = walk ? step : ((t * tau) / 3.6) * (i % 3 === 0 ? 2 : 1);
+    ph = cast ? (t % 2.4) / 2.4 : 0;
+    act = pulse(ph, 0.025, 0.91);
+    hit = pulse(ph, 0.28, 0.73);
+    lift = walk ? -round(abs(v) * 1.6) : sin(beat * 2) > 0.65 ? -1 : 0;
+    Y = lift;
+    F = side ? 2 : 0;
+    shut = (t + 0.55 + ((i * 0.52) % 2.48)) % 3.6 < 0.16;
+    G = g;
+    g.save();
+    g.translate(round(x), round(b));
+    if (dir === "left") g.scale(-1, 1);
+    if (o.gear) citizen();
+    else if (o.fabric) human();
+    else if (monsters[i]) monsters[i]();
+    else wildActor();
+    g.restore();
+    return true;
+  }
+  function attach(x, b, draw) {
+    G.save();
+    G.translate(round(x), round(b));
+    draw();
+    G.restore();
+  }
+  function outline(col, a, b, x, y, n = 3) {
+    L("k", a, b, x, y, n + 2);
+    L(col, a, b, x, y, n);
+  }
+  function gem(x, z, c = "C") {
+    diamond("k", x, z, 2, 3);
+    diamond(c, x, z, 1, 2);
+    R("w", x, z - 1);
+  }
+  function spike(x, y, i, h, src = "U", shine = "w") {
+    P("k", [
+      [x - 3, y + 2],
+      [x - 1, y - 1],
+      [x + i, y - h - 1],
+      [x + 2, y - 1],
+      [x + 3, y + 2],
+    ]);
+    L(src, x, y, x + i, y - h, 2);
+    L(shine, x - 1, y - 1, x + i, y - h);
+  }
+  function mote(x, b, n, r, c) {
+    for (let j = 0; j < n; j++) {
+      let a = (j * tau) / n + t * 2,
+        dx = x + r * act * cos(a),
+        z = b + r * 0.56 * act * sin(a);
+      if (j % 2) star(dx, z, round(2 * act), c);
+      else diamond(c, dx, z, 1, round(2 * act));
+    }
+  }
+  function sparkRing(x, z, r, c = "E") {
+    for (let j = 0; j < 26; j++) {
+      let a = t * 4 + (j * tau) / 26;
+      R(j % 6 === 0 ? "w" : c, x + r * cos(a), z + r * 0.36 * sin(a), 2);
+    }
+  }
+  function arc(x, z, r, c, j = 1, angle = 0) {
+    if (hit < 0.03) return;
+    for (let n = 0; n < 31 * hit; n++) {
+      const a = angle + 0.38 - n * 0.07;
+      R(n % 4 ? c : "w", x + j * r * cos(a), z + r * sin(a), 2, 2);
+      if (n % 2 === 0) R("w", x + j * (r - 2) * cos(a), z + (r - 2) * sin(a));
+    }
+  }
+  function smash(x) {
+    if (hit < 0.1) return;
+    const r = round(10 * hit);
+    for (let j of both)
+      for (let n = 0; n < 3; n++) {
+        let u = x + j * (r * 0.9 + 3 * n),
+          z = -1 - (5 - n) * hit * 1.5;
+        diamond("b", u, z, 2, 2);
+        diamond("u", u, z - 1, 1, 1);
+        L(
+          "y",
+          x + j * 2,
+          -1,
+          x + j * (4 + n * 3),
+          -round(hit * (8 - 2 * n)),
+          1,
+        );
+      }
+  }
+
+  function mirror(j, cb) {
+    G.save();
+    G.scale(j, 1);
+    cb();
+    G.restore();
+  }
+  function pin(x, b, c = "r") {
+    diamond("j", x, b, 2, 2);
+    diamond("g", x, b, 1, 2);
+    R(c, x, b, 1, 2);
+    R("w", x - 1, b - 1);
+  }
+  function oval(x, b, w, h, col, bright) {
+    D("k", x, b, w, h);
+    D(col, x, b, w - 1, h - 1);
+    if (bright) D(bright, x - 1, b - 1, w - 2, h - 2);
+  }
+  function box(x, b, w, h, col, hl) {
+    R("k", x - 1, b - 1, w + 2, h + 2);
+    R(col, x, b, w, h);
+    if (hl) {
+      R(hl, x, b, w);
+      R(hl, x, b, 1, h);
+    }
+  }
+  function mitt(x, b, far = false) {
+    D("k", x, b, 2);
+    R(far ? "m" : hero && steel ? "a" : "f", x - 1, b - 1, 3, 3);
+    R(hero && steel ? "u" : "s", x - 1, b - 1, 3, 2);
+    R("i", x - 1, b - 1, 2);
+  }
+  function boots(j) {
+    const z = -round(max(0, side ? (walk ? -j * cos(step) : 0) : j * v) * 3);
+    const x = side ? round(j * v * (steel ? 5 : 4)) : j * 3;
+    R("k", x - 2, z - 7, 5, 7);
+    R(A, x - 1, z - 7, 3, 5);
+    R("k", x - 2, z - 3, side ? 6 : 5, 3);
+    R(hero && !steel ? "b" : "A", x - 1, z - 4, 3, 3);
+    R(steel ? "L" : "g", x - 1, z - 4, 3);
+    R(steel ? "L" : hero ? "m" : B, x - 1, z - 2, side ? 4 : 3);
+    R(steel ? "w" : "X", x - 1, z - 2);
+  }
+  const bangs = [
+    [
+      "......kk..kk...",
+      "...kkk44kk3k...",
+      "..k444433333kk.",
+      ".k344433433333k",
+      "k3433323433223k",
+      "k3333233323322k",
+      "k2322332123321k",
+      "k2213321..1322k",
+      ".11231.....122k",
+      ".1.11.......11.",
+    ],
+    [
+      "..kk...kk...kk.",
+      "..k3kkk32kkk2k.",
+      "kk23333433322k.",
+      "k2343332222233k",
+      ".k322232322122k",
+      "k2321332211211k",
+      "k32112321..112k",
+      "k21..121....12k",
+      ".1...11......1.",
+    ],
+    [
+      "....kk...kk....",
+      "..kk34kkk43kk..",
+      ".k33444433323k.",
+      "k3443332344333k",
+      "k3333233323332k",
+      "k2322333221223k",
+      "k22132221.1232k",
+      "k2112211...122k",
+      "k1.121......12k",
+      ".1.11........1.",
+    ],
   ];
   const fringe = [
-    "....k..kk.......",
-    "...k2kk32k..kk..",
-    ".kk2323432kk2k..",
-    "k233334433232k..",
-    ".k344333343332k.",
-    "k23322333223432k",
-    "k22123233232132k",
-    ".k213313221112k.",
-    "k211321121..12k.",
-    "k11.21..1....1k.",
-    "k1..1........1k.",
+    [
+      "k2333333343322k",
+      "k3344433433333k",
+      "k3333333323322k",
+      "k2323323223332k",
+      "k23221121.1322k",
+      "k21..112...112k",
+      "k2....1......1k",
+    ],
+    [
+      "k3444344333322k",
+      "k3333333233333k",
+      "k3233332233322k",
+      "k2323321212322k",
+      "k22121..1..122k",
+      "k21.1.......12k",
+      "k1...........1k",
+    ],
+    [
+      "k3334443334432k",
+      "k3433333333333k",
+      "k3333233323322k",
+      "k2323332213322k",
+      "k22113221.1232k",
+      "k21..121...122k",
+      "k1....1.....12k",
+    ],
   ];
+  function locks(H, foreground) {
+    const sw = round(sin(beat * 1.26) * (walk ? 1.35 : 0.65));
+    for (let j of both) {
+      if ((side && j > 0) || (foreground && side)) continue;
+      const x = j * (side ? 5 : 7);
+      let end = girl ? Y - (steel ? 10 : 6) : Y - 13;
+      if (foreground) end = Y - (girl ? 12 : 13);
+      let tip = x + sw - (side ? (walk ? 6 : 3) : 0);
+      if (!side) tip = min(7, max(-7, tip));
+      if (!foreground) {
+        L("k", x, H - 1, tip, end, 5);
+        L("1", x, H - 1, tip, end, 3);
+        L("2", x - 1, H, tip - 1, end - 1);
+        L("3", x, H + 1, tip, end - 2);
+        if (steel && girl)
+          for (let q = 0; q < 4; q++) {
+            let a = x + j * ((q % 2) - 1),
+              b = H + 2 + q * 3;
+            D("1", a, b, 2);
+            D("3", a, b, 1);
+            R("4", a - 1, b);
+          }
+      } else {
+        L("1", x, H, x - j, end, 3);
+        L("3", x - j, H, x - j, end - 1);
+        R("4", x - j, H + 2, 1, 2);
+        if (id === 45) R("l", x, H + 4, 1, 3);
+        R("2", x - j, end - 1, 1, 2);
+      }
+    }
+  }
+  function crown(H) {
+    if (outfit.gear) return regalia(H);
+    const shift = side ? 1 : 0;
+    attach(shift, H, () => {
+      const band = (w, a, c, h) => {
+        R("k", -w, a - 1, 2 * w + 1, 4);
+        R(c, -w + 1, a, 2 * w - 1, 2);
+        R(h, -w + 1, a, 2 * w - 1);
+      };
+      switch (id) {
+        case 2:
+        case 22: {
+          const wiz = id === 2,
+            w = wiz ? 10 : 11;
+          const u = round(sin(beat * 1.5));
+          const tip = wiz ? 5 : -6;
+          const row = wiz
+            ? [
+                [-8, -2],
+                [-5, -7],
+                [4, -11],
+                [9, -9],
+                [3, -8],
+                [7, -2],
+              ]
+            : [
+                [-8, -2],
+                [-2, -8],
+                [-8, -11],
+                [-2, -11],
+                [5, -8],
+                [8, -2],
+              ];
+          P("k", row);
+          path("k", row, 2);
+          P(wiz ? "J" : "N", row);
+          L(wiz ? "V" : "V", -6, -4, wiz ? 2 : -2, -9, 3);
+          L("Z", -5, -6, wiz ? 2 : -2, -9);
+          R(wiz ? "C" : "q", -6, -5, 13, 2);
+          R("y", -6, -4, 13);
+          band(w, -3, wiz ? "V" : "D", wiz ? "Z" : "V");
+          for (let j of both) R("k", w * j - 1, -1, 3);
+          if (!back) pin(0, -3, wiz ? "C" : "q");
+          if (wiz) {
+            R("w", -3, -7);
+            R("Z", -5, -6);
+            R("y", 6, -9, 1, 2);
+            D("g", 7, -7 + u, 1);
+          } else {
+            D("y", 3, -7, 2);
+            D("N", 4, -8, 1);
+            R("y", -7, -10, 1, 3);
+            R("q", -7, -7 + u, 2, 2);
+          }
+          break;
+        }
+        case 3:
+        case 20:
+        case 21: {
+          const dwarf = id === 20,
+            sam = id === 21;
+          if (id === 3) {
+            const n = round(sin(beat * 1.5) * 1.3);
+            path(
+              "k",
+              [
+                [0, -6],
+                [-1, -10],
+                [-6, -10],
+                [-9, -7 + n],
+              ],
+              5,
+            );
+            path(
+              "v",
+              [
+                [0, -6],
+                [-1, -10],
+                [-6, -10],
+                [-9, -7 + n],
+              ],
+              3,
+            );
+            path(
+              "r",
+              [
+                [0, -8],
+                [-1, -11],
+                [-6, -11],
+                [-9, -8 + n],
+              ],
+              2,
+            );
+            R("h", -6, -11, 5);
+          }
+          if (dwarf)
+            for (let j of both) {
+              path(
+                "k",
+                [
+                  [j * 6, -3],
+                  [j * 10, -4],
+                  [j * 11, -8],
+                ],
+                4,
+              );
+              path(
+                "X",
+                [
+                  [j * 6, -3],
+                  [j * 10, -4],
+                  [j * 11, -8],
+                ],
+                2,
+              );
+              R("i", j * 11, -8, 1, 3);
+            }
+          oval(
+            0,
+            -2,
+            8,
+            6,
+            sam ? "I" : dwarf ? "b" : "A",
+            sam ? "J" : dwarf ? "m" : "L",
+          );
+          R(sam ? "A" : dwarf ? "u" : "U", -4, -6, 6);
+          R("w", -5, -5, 3);
+          R(sam ? "r" : dwarf ? "Y" : "U", -1, -7, 3, 5);
+          if (dwarf) {
+            band(8, -3, "m", "g");
+            for (let x = -6; x < 7; x += 4) R("i", x, -3);
+          } else band(8, -3, sam ? "v" : "L", sam ? "r" : "w");
+          for (let j of both) {
+            let u = j * 7;
+            box(
+              u - 1,
+              -1,
+              3,
+              6,
+              sam ? "v" : dwarf ? "m" : "A",
+              sam ? "r" : dwarf ? "Y" : "U",
+            );
+            R(sam ? "g" : dwarf ? "g" : "U", u - 1, 3, 3);
+            if (sam) {
+              R("k", u - 2, 1, 5);
+              R("k", u - 2, 4, 5);
+              if (!back) {
+                L("j", 0, -2, j * 8, -8, 3);
+                L("g", 0, -3, j * 8, -9, 2);
+                L("y", j * 5, -7, j * 8, -9);
+              }
+            }
+          }
+          if (!back) {
+            R("s", side ? 1 : -5, 0, side ? 6 : 11, 5);
+            for (let j of side ? [1] : both) {
+              let x = side ? 4 : j * 3;
+              if (!shut) {
+                R("k", x - 1, 1, 3, 3);
+                R(eyes[0], x, 2, 2, 2);
+                R(eyes[1], x, 3);
+                R("w", x - 1, 1);
+              } else R("k", x - 1, 2, 3);
+              L("d", x - j, 1, x + j, 0);
+            }
+            if (!side) R("d", -1, 5, 2);
+            pin(0, -3, sam ? "r" : dwarf ? "g" : "C");
+          }
+          break;
+        }
+        case 4: {
+          D("I", -1, -4, 6, 3);
+          R("V", -5, -5, 4);
+          band(8, -3, "J", "V");
+          if (!back) {
+            box(-4, -4, 8, 3, "A", "U");
+            R("U", -3, -3, 6);
+            R("J", 0, -3, 2);
+            R("k", -6, 4, 13, 3);
+            R("I", -6, 4, 12, 2);
+            R("J", -5, 4, 7);
+            R("r", -5, 6, 10);
+          }
+          break;
+        }
+        case 6:
+        case 63: {
+          let bard = id === 63;
+          P("k", [
+            [-9, -3],
+            [-6, -7],
+            [2, -9],
+            [8, -5],
+            [9, -2],
+            [-8, -1],
+          ]);
+          P(bard ? "G" : "#28675d", [
+            [-8, -3],
+            [-6, -6],
+            [2, -8],
+            [7, -5],
+            [8, -3],
+          ]);
+          R(bard ? "T" : "#6bc47f", -5, -6, 6);
+          band(8, -3, "G", bard ? "Y" : "e");
+          if (bard) {
+            R("k", 5, -4, 5, 3);
+            R("T", 5, -4, 4);
+          } else {
+            R("k", -10, -3, 4, 3);
+            R("S", -9, -3, 5);
+          }
+          outline(bard ? "r" : "y", -5, -3, -9, -9, 2);
+          L(bard ? "h" : "w", -6, -5, -9, -9);
+          R(bard ? "R" : "w", -9, -7, 2);
+          pin(-5, -3, bard ? "g" : "e");
+          break;
+        }
+        case 45: {
+          for (let j of both) {
+            P("k", [
+              [6 * j, 4],
+              [11 * j, -1],
+              [12 * j, -4],
+              [6 * j, -2],
+            ]);
+            L("s", j * 7, 1, j * 10, -2, 2);
+            L("i", j * 7, 0, j * 11, -3);
+            R("g", j * 8, 1, 1, 3);
+            R("E", j * 8, 4);
+            L("j", 0, -2, j * 6, -4, 2);
+            L("y", 0, -3, j * 6, -5);
+            R("e", j * 5, -5, 2, 2);
+            R("E", j * 5, -6);
+          }
+          pin(0, -2, "e");
+          break;
+        }
+        case 34: {
+          art(
+            [
+              ".......k.......",
+              "..kk..kgk..kk..",
+              "..kgkkgygkkgk..",
+              "kkgygkgygkgygkk",
+              "kygyggywyggygyk",
+              "kggrggCCCggrggk",
+              "kyggggClCggggyk",
+              ".kjggggCggggjk.",
+              ".kyyyyyyyyyyyk.",
+              "..kkkkkkkkkkk..",
+            ],
+            -7,
+            -11,
+          );
+          for (let j of both) {
+            R("y", j * 6, -6);
+            R("g", j * 6, -8);
+          }
+          break;
+        }
+      }
+      if (!back && (id === 2 || id === 20 || id === 34)) {
+        let h = id === 20 ? 6 : 5;
+        for (let j of both) {
+          let x = side && j < 0 ? -3 : j * 4;
+          L("k", x, 5, F + j, 5 + h, 5);
+          L("2", x, 5, F + j, 5 + h, 3);
+          L("3", x, 4, F + j, 4 + h, 2);
+          L("4", x, 4, F + j, 5);
+          R("4", x, 7, 1, 2);
+          if (id === 20) R("g", j * 2 + F, 10, 2);
+        }
+        R("f", F - 1, 4, 3, 2);
+        R("s", F - 1, 4, 2);
+        R("d", F - 1, 6, 2);
+      }
+    });
+  }
+
+  function top() {
+    const H = Y - (girl ? 22 : 21);
+
+    D("k", 0, H, 8, 7);
+    R("k", -7, H, 15, 6);
+    D("1", 0, H - 1, 7, 6);
+    D("3", -1, H - 2, 6, 4);
+    if (!back) {
+      let x = F;
+      D("f", x, H + 1, 6, 5);
+      R("s", x - 5, H - 1, 11, 6);
+      R("s", x - 4, H + 5, 9);
+      R("s", x - 2, H + 6, 5);
+      R("i", x - 2, H + 4, 4);
+      if (!side) {
+        art(hero ? bangs[id % 3] : fringe[id % 3], -7, H - (hero ? 7 : 5));
+        if (!hero) locks(H, true);
+      } else {
+        art(
+          hero ? bangs[id % 3].slice(0, 5) : fringe[id % 3].slice(0, 3),
+          -7,
+          H - (hero ? 7 : 5),
+        );
+        D("1", -3, H + 1, 4, 5);
+        D("2", -3, H - 1, 4, 5);
+        D("3", -3, H - 2, 4, 4);
+        L("1", 0, H - 2, 2, H + 1, 3);
+        L("3", 0, H - 4, 3, H, 2);
+        L("2", 3, H - 3, 7, H, 3);
+        L("3", 3, H - 4, 7, H - 1, 2);
+        D("f", -1, H + 2, 1, 2);
+        R("s", -2, H + 1, 2, 2);
+        R("4", -4, H - 4, 3);
+      }
+      const wink = shut || (id === 2 && act > 0.6) || (girl && act > 0.5);
+      const e = H + 1;
+      const colors =
+        eyes || (hero ? ["c", "C"] : girl ? ["G", "T"] : ["V", "Z"]);
+      for (let j of side ? [1] : both) {
+        const u = side ? 5 : j < 0 ? -4 : 2;
+        if (wink) {
+          R("d", u, e + 1, 3);
+          if (act > 0.35) R("d", u + j, e);
+        } else {
+          R("k", u, e, 3, 3);
+          R("k", u + (j < 0 ? -1 : 1), e, 3);
+          R(colors[0], u + (j < 0 ? 1 : 0), e + 1, 2, 2);
+          R("w", u, e);
+          if (!steel || !hero) {
+            R(colors[1], u + 1, e + 2);
+            R("k", u + (j < 0 ? 2 : 0), e + 1);
+          }
+          if (steel && hero) {
+            L("k", u - j, e - 1, u + j, e - 2);
+            R("w", u, e);
+            R("C", u + 1, e + 2);
+          }
+        }
+        if (!hero) R("#ff9c8b", u + (j < 0 ? -1 : 1), H + 4, 2);
+      }
+      if (!side) {
+        R(hero ? "d" : "#ad4b56", -1, H + 5, 2);
+        if (act > 0.62 && hero) R("v", 0, H + 6);
+      }
+    } else {
+      if (!hero) {
+        for (let i = -2; i <= 2; i++) {
+          const x = i * 3,
+            end =
+              Y -
+              (girl ? 6 : 11) +
+              floor(sin(beat + i)) -
+              (abs(i) === 2 ? 1 : 0);
+          const tip = x + round(sin(beat + i * 0.4) * (walk ? 1.6 : 0.75));
+          L("k", x, H, tip, end, 4);
+          L("2", x, H - 1, tip, end - 1, 3);
+          L("3", x - 1, H - 2, tip - 1, end - 3);
+          R("4", x - 1, H + 1, 2);
+        }
+      } else
+        for (let i = -2; i < 3; i++) {
+          let q = i * 3;
+          L("2", q, H, q - 1, H + 4 - abs(i % 2), 2);
+          R("1", q - 1, H + 5 - abs(i % 2));
+        }
+      R("4", -4, H - 4, 4);
+      R("4", 2, H - 3, 2);
+    }
+    crown(H);
+    if (back && !hero) {
+      for (let j of both) diamond(girl ? "C" : "U", j * 2, H + 4, 3, 2);
+      pin(0, H + 4, steel ? "g" : "C");
+    }
+  }
+
+  function mantle() {
+    const len = id === 34 ? 15 : id === 3 ? 14 : id === 45 ? 13 : 11;
+    let colors = {
+      3: ["v", "r", "h"],
+      34: ["M", "r", "h"],
+      45: ["G", "e", "T"],
+      63: ["G", "c", "C"],
+    }[id] || [A, B, C];
+    for (let k = 0; k < len; k++) {
+      let f = k / (len - 1),
+        x = round(
+          f *
+            ((side ? (walk ? -7 : -3) : 0) + sin(beat * 1.5 - k * 0.32) * 1.3),
+        );
+      const z = Y - 16 + k,
+        w = round((side ? 4 : 5) + f * (id === 34 ? 5 : 4));
+      R("k", x - w, z, 2 * w + 1, 2);
+      R(colors[0], x - w + 1, z, w * 2 - 1);
+      R(colors[1], x - w + 2, z, w * 2 - 4);
+      R(colors[2], x - w + 2, z, 2);
+      R(colors[0], x + 2, z);
+      if (k === len - 2) R(id === 34 ? "w" : "g", x - w + 1, z, w * 2 - 1);
+    }
+    if (back) pin(0, Y - 10, "C");
+  }
+  function torso() {
+    const robe = [2, 22, 34, 45].includes(id),
+      armor = [3, 20, 21].includes(id);
+    if (robe) {
+      for (let n = 0; n < 14; n++) {
+        const z = Y - 16 + n,
+          m = n / 13,
+          x = round(m * ((side ? -2 : 0) + sin(beat - n * 0.3))),
+          w = round(4 + m * m * 4);
+        R("k", x - w, z, 2 * w + 1, 2);
+        R(A, x - w + 1, z, 2 * w - 1);
+        R(B, x - w + 2, z, 2 * w - 3);
+        const d = round(m * 3);
+        R(id === 22 ? "D" : "U", x - d, z, d * 2 + 1);
+        R(id === 22 ? "V" : "w", x - d, z, d + 1);
+        R(id === 45 ? "E" : "g", x - d - 1, z);
+        R(id === 45 ? "E" : "g", x + d + 1, z);
+        if (n === 12) R(id === 22 ? "P" : "g", x - w + 1, z, 2 * w - 1);
+      }
+    } else {
+      const w = id === 20 ? 7 : 5;
+      box(-w, Y - 15, 2 * w + 1, 10, A);
+      R(B, -w + 1, Y - 15, 2 * w - 1, 9);
+      R(C, -3, Y - 14, 4, 7);
+      if (armor)
+        for (let j of both)
+          for (let n = 0; n < 3; n++) {
+            L("k", F, Y - 9 + n * 2, 5 * j, Y - 11 + n * 2);
+            L(
+              id === 3 ? "U" : id === 21 ? "r" : "Y",
+              F,
+              Y - 10 + n * 2,
+              5 * j,
+              Y - 12 + n * 2,
+            );
+          }
+      else {
+        L("b", -4, Y - 14, 5, Y - 9, 3);
+        L("m", -4, Y - 15, 5, Y - 10);
+        R("g", 0, Y - 12, 2);
+      }
+    }
+    R("k", -5, Y - 9, 11, 2);
+    R("g", F - 1, Y - 9, 3, 2);
+    R("b", F, Y - 9);
+    if (id === 34) {
+      for (let j of both) {
+        L("U", 0, Y - 10, 6 * j, Y - 14, 4);
+        L("w", 0, Y - 11, 6 * j, Y - 15, 2);
+      }
+    }
+    if (id === 4 || id === 63) {
+      R("v", -5, Y - 15, 11, 3);
+      R("r", -5, Y - 15, 11);
+    }
+    if (!back) pin(F, Y - 13, id === 45 ? "e" : id === 22 ? "q" : "C");
+  }
+  function hand(j, x, z) {
+    const u = side ? 0 : j * 5,
+      b = Y - 13;
+    outline(B, u, b, x, z, 3);
+    L(C, u - 1, b, x - 1, z - 1);
+    if ([3, 21, 20].includes(id)) {
+      box(u - 2, b - 1, 5, 3, id === 3 ? "L" : A, id === 3 ? "w" : C);
+      R("g", u - 2, b + 1, 5);
+    }
+    R("g", x - 1, z - 2, 3);
+    mitt(x, z);
+  }
+  function wand(j) {
+    let x = side ? 12 : j * (id === 45 ? 13 : 11),
+      z = Y - 8 - round(act * 5),
+      b = z - (id === 34 ? 11 : 14);
+    hand(j, x - j, z);
+    outline(id === 22 ? "m" : "g", x, z + 6, x, b + 1, 1);
+    R("y", x, b + 2, 1, 3);
+    attach(x, b, () => {
+      if (id === 2) {
+        oval(0, 0, 3, 3, "V", "C");
+        R("E", -1, -2, 2, 2);
+        R("w", -1, -2);
+        for (const a of both) L("g", 0, 3, a * 3, 1);
+        R("w", 1, 1);
+      } else if (id === 34) {
+        art(
+          [
+            "...k...",
+            "..kgk..",
+            "kkgygkk",
+            "kygrgyk",
+            "kgygygk",
+            ".kgggk.",
+            "..kyk..",
+          ],
+          -3,
+          -4,
+        );
+      } else if (id === 45) {
+        for (let k of both) {
+          outline("e", k, 2, k * 4, -2, 1);
+          R("E", k * 3, -1, 1, 2);
+        }
+        gem(0, -2, "g");
+      } else {
+        oval(0, 0, 4, 4, "j", "y");
+        D("k", 1, -1, 2);
+        R("q", 2, -2);
+        star(3, -2, 1, "P");
+      }
+    });
+    if (act < 0.08) return;
+    if (id === 2) {
+      for (let k = 0; k < 5; k++) {
+        const u = (ph * 2.4 + k * 0.2) % 1,
+          a = round((side ? 7 : 0) + cos(k * 2.5) * 15 + 7 * u),
+          z = -37 + u * 31;
+        L("V", a - 3, z - 6, a, z, 3);
+        L("l", a - 3, z - 6, a, z);
+        star(a, z, 2, "E");
+      }
+    } else if (id === 22) {
+      let q = side ? 10 : 0,
+        m = Y - 28 - 9 * act;
+      D("j", q, m, 5);
+      D("y", q, m, 4);
+      D("V", q + 2, m - 1, 3);
+      star(q + 4, m - 2, 1, "P");
+      mote(q, -20, 7, 17, "Z");
+    } else if (id === 45) {
+      sparkRing(0, -3, 14 * act);
+      for (let j = 0; j < 7; j++) {
+        let a = beat + j * 2.45,
+          u = (j / 7 + ph * 1.4) % 1,
+          dx = round(cos(a) * 16),
+          z = -5 - 32 * u;
+        L("G", dx - 1, z + 1, dx + 1, z - 1, 3);
+        L("T", dx - 1, z + 1, dx + 1, z - 1);
+        R("y", dx, z - 1);
+      }
+    } else {
+      const k = -33 - round(5 * act);
+      art(
+        [
+          ".....y.....",
+          "g...gyg...g",
+          "gg.ggggg.gg",
+          "ygygglggygy",
+          ".ggggggggg.",
+          ".yyyyyyyyy.",
+        ],
+        -5,
+        k - 4,
+      );
+      mote(0, -18, 8, 18, "y");
+    }
+    star(x, b, round(3 * act), id === 2 ? "l" : "y");
+  }
+  function swing(j) {
+    const axe = id === 20,
+      sam = id === 21,
+      u = pulse(ph, 0.12, 0.69),
+      q =
+        sin(0.5 * PI * min(1, max(0, (ph - 0.26) / 0.24))) -
+        min(1, max(0, (ph - 0.58) / 0.23));
+    const x = side ? 10 : j * (axe ? 11 : 9),
+      z = Y - 8 + round(v * 1.6) - round(4 * act);
+    const a = (sam ? -1.19 : -1.39) - u * 0.64 + q * (axe ? 2.3 : 2.19);
+    const pt = (d, e = 0) => [
+      round(x + j * (cos(a) * d - sin(a) * e)),
+      round(z + sin(a) * d + cos(a) * e),
+    ];
+    hand(j, x, z);
+    if (axe) {
+      outline("m", ...pt(-4), ...pt(12), 2);
+      const [xx, zz] = pt(11);
+      for (let k of both) {
+        let pts = [
+          pt(10),
+          pt(14, k * 4),
+          pt(13, k * 6),
+          pt(8, k * 6),
+          pt(7, k * 4),
+          pt(10),
+        ];
+        P("A", pts);
+        path("k", pts);
+        L("U", ...pt(13, k * 5), ...pt(8, k * 5));
+      }
+      pin(xx, zz);
+      smash(side ? 16 : -13);
+    } else {
+      const r = sam ? 17 : 14;
+      outline(sam ? "U" : "L", ...pt(2), ...pt(r), sam ? 1 : 2);
+      L("w", ...pt(4), ...pt(r));
+      if (sam) L("l", ...pt(r - 3), ...pt(r + 1, -1));
+      outline("g", ...pt(1, -3), ...pt(1, 3), 1);
+      gem(...pt(1), "C");
+      if (act > 0.1) arc(x, z, r + 2, sam ? "h" : "C", j);
+      if (sam && hit > 0.16)
+        for (let k = 0; k < 6; k++) {
+          let f = (t * 0.7 + k / 6) % 1,
+            dx = round(cos(k * 4 + f) * 16),
+            b = -32 + 29 * f;
+          R(k % 2 ? "r" : "o", dx, b, 2, 2);
+          R("y", dx + 1, b - 1);
+        }
+    }
+    if (!sam && !back && !axe) {
+      let dx = side ? -3 : 7,
+        b = Y - 10 - round(act * 4 + v);
+      art(
+        [
+          "...kkk...",
+          ".kkUwUkk.",
+          "kULccCLUk",
+          "kUccgCcLk",
+          "kLcgygcAk",
+          "kLcgygcAk",
+          "kLccgcCAk",
+          ".kAcycAk.",
+          ".kAcgcAk.",
+          "..kALAk..",
+          "...kUk...",
+          "....k....",
+        ],
+        dx - 4,
+        b - 4,
+      );
+      if (act > 0.32) {
+        for (let i = 0; i < 12; i++) {
+          let a = t * 3 + (i * PI) / 6;
+          R(i % 2 ? "l" : "C", dx + 8 * cos(a), b + 10 * sin(a), 2, 2);
+        }
+      }
+    }
+  }
+  function bow(j) {
+    const x = side ? 9 : j * 9,
+      b = Y - 11 - round(act * 2),
+      r = act * 4;
+    const pts = [
+      [x - j * 2, b - 9],
+      [x + j * 2, b - 5],
+      [x + j * 3, b],
+      [x + j * 2, b + 5],
+      [x - j * 2, b + 9],
+    ];
+    path("k", pts, 3);
+    path("Y", pts);
+    const mid = x - j * (2 + round(r));
+    path("w", [pts[0], [mid, b], pts[4]]);
+    hand(j, x, b);
+    if (act > 0.06) {
+      const q = min(1, max(0, (ph - 0.43) * 4)),
+        a = mid + j * (11 + q * 11);
+      if (q < 1) {
+        L("j", a - j * 11, b, a, b, 2);
+        L("y", a - j * 11, b, a, b);
+        diamond("l", a, b, 3, 2);
+        R("E", a - 1, b);
+      }
+      if (hit > 0.18) {
+        for (let n = 0; n < 3; n++) {
+          let u = x + j * (8 + n * 2);
+          L("E", u, b - 3 + n * 3, u - j * 6, b - 3 + n * 3);
+        }
+      }
+    }
+  }
+  function lute() {
+    const x = side ? 5 : 0,
+      z = Y - 9;
+    outline("b", x, z, x + 8, z - 7, 2);
+    L("y", x, z, x + 8, z - 7);
+    oval(x - 2, z, 5, 4, "b", "o");
+    D("y", x - 3, z - 1, 2);
+    D("b", x - 1, z, 1);
+    L("w", x - 3, z + 1, x + 8, z - 7);
+    mitt(x + 6, z - 4);
+    mitt(x - 3, z + round(sin(beat * (cast ? 5 : 2)) * (cast ? 2 : 1)));
+    if (act > 0.08)
+      for (let n = 0; n < 4; n++) {
+        let q = (t * 0.71 + n / 4) % 1,
+          m = (n % 2 ? 1 : -1) * 12 + round(sin(q * 8) * 3),
+          u = z - 26 * q;
+        D("k", m, u, 2);
+        D(n % 2 ? "y" : "C", m, u, 1);
+        R("w", m + 1, u - 4, 1, 5);
+        R("w", m + 2, u - 4, 2);
+      }
+  }
+  function shuriken(j) {
+    const kick = pulse(ph, 0.2, 0.7);
+    const x = j * (8 + 18 * kick),
+      b = Y - 11 - 4 * act;
+    hand(j, j * (7 + 3 * act), b);
+    if (kick > 0.15)
+      for (let q = 0; q < 3; q++)
+        L("Z", x - j * 4, b + q * 2 - 2, x - j * 10, b + q * 2 - 2);
+    for (let a = 0; a < 4; a++) {
+      let w = a * PI * 0.5 + t * (cast ? 12 : 1.1);
+      outline("U", x, b, x + 3 * cos(w), b + 3 * sin(w), 1);
+    }
+    D("k", x, b, 1);
+    R("C", x, b);
+  }
+  function human() {
+    const cape = [3, 34, 45, 63].includes(id);
+    if (id === 20) Y += 1;
+    if (id === 4) Y -= round(hit);
+    if ([3, 21, 20].includes(id)) Y += round(hit);
+    if (cape && !back) mantle();
+    if (id === 4) {
+      const h = Y - 15,
+        n = round(3 * sin(beat * 2)),
+        x = side ? -17 : -14;
+      for (let j of both) {
+        const pts = [
+          [0, h],
+          [-8, h + 1],
+          [x + 2, h + j * 2 + n],
+          [x - 2, h + j * 2 + n - 1],
+        ];
+        path("k", pts, 4);
+        path(j > 0 ? "r" : "v", pts, 2);
+        R("h", x - 1, h + j * 2 + n - 2, 2);
+      }
+    }
+    if (girl && !back) locks(Y - 22, false);
+    for (let j of both) boots(j);
+    torso();
+    if (side) hand(-1, round(v * 3) - 1, Y - 9);
+    else for (let j of both) hand(j, j * 6, Y - 9 + round(v * 2) * j);
+    if (back && cape) mantle();
+    top();
+    const j = side || back ? 1 : -1;
+    if ([2, 22, 34, 45].includes(id)) wand(j);
+    else if (id === 6) bow(j);
+    else if (id === 4) shuriken(j);
+    else if (id === 63) {
+      if (!back) lute();
+      else {
+        outline("b", 6, Y - 17, -5, Y - 6, 2);
+        oval(-4, Y - 7, 4, 3, "m", "o");
+      }
+    } else swing(j);
+  }
+
+  function pupils(x, b, w = 3, c = "c", angry = false) {
+    if (back) return;
+    for (let j of side ? [1] : both) {
+      let u = x + w * j;
+      if (shut) {
+        R("k", u - 1, b, 3);
+        continue;
+      }
+      R("k", u - 1, b - 2, 3, 4);
+      R(c, u, b, 2, 2);
+      R("w", u - 1, b - 2);
+      if (angry) L("k", u - j, b - 1, u + j * 2, b - 3);
+    }
+  }
+  function feet(x, y, w, col = "U", tip = "w") {
+    for (let j of both) {
+      let dx = side ? round(v * j * w) : j * w,
+        h = y - round(max(0, v * j) * 3);
+      box(x + dx - 2, h - 3, side ? 5 : 4, 2, col, tip);
+    }
+  }
+  function rabbit() {
+    const lift = round(walk ? max(0, v) * 5 : hit * 13),
+      q = round(sin(beat * 2)),
+      z = -7 - lift;
+    const x = side ? 3 : 0,
+      b = z - 8 + q;
+    if (side) oval(-7, z, 3, 3, "U", "w");
+    feet(0, -lift, 4);
+    oval(0, z, 6, 6, "L", "w");
+    D("U", 0, z, 4, 4);
+    D("w", 0, z - 1, 4, 4);
+    for (let j of both) {
+      let a = x + 3 * j - (side ? 2 : 0),
+        u = a + round((side ? -3 : 1 * j) + j * sin(beat * 2) + v * -2);
+      outline("w", a, b - 3, u, b - 11 + q, 4);
+      D("k", u, b - 11 + q, 2, 3);
+      D("w", u, b - 11 + q, 1, 2);
+      L("U", a + 1, b - 4, u + 1, b - 11 + q);
+      if (!back) L("P", a, b - 5, u, b - 10 + q, 2);
+    }
+    oval(x, b, 8, 6, "L", "w");
+    D("w", x, b - 1, 7, 4);
+    if (back) {
+      oval(0, z + 2, 3, 3, "L", "w");
+      return;
+    }
+    pupils(x + F, b, 3, "V");
+    R("q", x + F * 2 - 1, b + 1, 2);
+    if (!side) {
+      R("d", -1, b + 2, 3);
+      R("P", -6, b + 2, 2);
+      R("P", 4, b + 2, 2);
+    }
+    R("c", -4, z - 3, 9, 2);
+    pin(F, z - 2, "C");
+    for (let j of side ? [-1] : both)
+      oval(j * 4, z - round(3 * hit), 2, 2, "U", "w");
+    if (hit > 0.06) {
+      mote(0, z, 9, 15, "z");
+      star(-10, z - 8, 2, "E");
+    }
+  }
+  function kinoko() {
+    const q = round(1.5 * sin(beat * 2)),
+      z = Y - 8 + q - round(4 * hit);
+    feet(0, 0, 5, "b", "o");
+    oval(0, z + 1, 7, 7, "m", "i");
+    R("s", -4, z + 4, 8);
+    R("i", -4, z, 9, 4);
+    const x = round(side ? 2 * v : sin(beat));
+    attach(x, z - 6, () => {
+      oval(0, -3, 11, 6, "v", "r");
+      D("h", -3, -4, 6, 3);
+      R("k", -10, 1, 21, 5);
+      R("j", -9, 1, 19, 4);
+      R("y", -9, 2, 19, 2);
+      for (let i = -3; i <= 3; i++) R("o", 2 * i + 1, 3, 1, 2);
+      D("w", -4, -4, 2);
+      D("F", 4, -3, 2);
+      R("w", 3, -4, 2);
+      D("s", -8, -1, 1);
+      R("w", 0, -7, 3);
+      if (!back) pin(F, 1, "E");
+    });
+    if (!back) {
+      for (let j of side ? [1] : both) {
+        let u = F + j * 3;
+        R("k", u - 1, z + 1, 2, shut ? 1 : 3);
+        if (!shut) R("w", u - 1, z + 1);
+      }
+      R("b", F - 1, z + 4, 2);
+    }
+    if (act > 0.07)
+      for (let i = 0; i < 13; i++) {
+        let a = (t * 0.82 + i / 13) % 1,
+          k = round(sin(i * 2.4 + t) * (7 + 11 * a)),
+          h = -17 - a * 22;
+        D(["Z", "P", "E", "y"][i % 4], k, h, 1);
+        R("w", k, h);
+      }
+  }
+  function bat() {
+    const s = sin(beat * (walk ? 2 : 4)),
+      b = -15 - round(s * 2 + hit * 3),
+      q = round(6 * s);
+    for (let j of side ? [-1] : both)
+      mirror(j, () => {
+        let a = [4, b + 1],
+          el = [11, b - 6 - q],
+          tip = [20, b - 5 - q],
+          notch = [14, b + 2 - q];
+        let pts = [
+          a,
+          el,
+          tip,
+          [18, b + 3 - q],
+          notch,
+          [12, b + 6 - q],
+          [9, b + 3 - q],
+          [6, b + 7],
+          a,
+        ];
+        P("V", pts);
+        path("k", pts, 2);
+        path("A", [a, el, tip]);
+        L("Z", ...el, ...notch);
+        L("D", ...el, 10, b + 4 - q);
+        R("w", el[0] - 1, el[1], 2);
+      });
+    oval(0, b + 4, 5, 6, "I", "N");
+    for (let j of both) {
+      let x = j * 5;
+      spike(x, b - 4, j * 2, 6, "V", "Z");
+      L("P", x, b - 4, x + j, b - 7);
+      R("y", j * 2 - 1, b + 9, 2);
+    }
+    oval(F, b, 7, 6, "I", "J");
+    if (back) {
+      R("A", -3, b - 3, 4);
+      return;
+    }
+    pupils(F, b, 3, "q", true);
+    pin(F, b + 6, "q");
+    let x = F * 2;
+    R("k", x - 3, b + 2, 7, 2 + round(hit * 2));
+    R("P", x - 1, b + 3, 3);
+    for (let j of both) R("w", x + j * 2, b + 2, 1, 2);
+    if (act > 0.12)
+      for (let j = 0; j < 3; j++) {
+        const u = (ph * 2 + j / 3) % 1;
+        for (let n = 0; n <= 10; n++) {
+          let a = n * 0.2 - 1,
+            r = 3 + u * 10;
+          R(
+            j % 2 ? "Z" : "P",
+            x + (side ? 1 : 0) * u * 13 + (side ? cos(a) : sin(a)) * r,
+            b + 2 + (side ? sin(a) : cos(a)) * r,
+            2,
+          );
+        }
+      }
+  }
+  function ghost() {
+    const b = -16 + round(2 * sin(beat * 2)),
+      x = round(sin(beat) * 1.5);
+    for (let j = 0; j < 7; j++) {
+      const u = j / 6,
+        k = round(x * (1 - u) - u * 6 + sin(beat * 2 + u * 4) * u * 4);
+      D("k", k, b + j * 2, round(9 - 7 * u), 3);
+      D("Z", k, b + j * 2 - 1, round(8 - 7 * u), 3);
+      D("U", k, b + j * 2 - 1, round(6 - 5 * u), 2);
+    }
+    oval(x, b, 9, 9, "Z", "U");
+    D("w", x, b - 1, 7, 7);
+    for (let j of side ? [-1] : both) {
+      let k = x + j * 8,
+        z = b + round(3 * sin(beat + j) - 4 * act) + 5;
+      oval(k, z, 3, 3, "Z", "w");
+    }
+    if (!back) {
+      pupils(x + F, b, 4, "V");
+      D("I", x + F, b + 3, 1, 2);
+      R("P", x + F, b + 4);
+      R("H", x - 6 + F, b + 2, 2);
+      R("H", x + 5 + F, b + 2, 2);
+      star(x + F, b - 5, 2, "C");
+    }
+    if (act > 0.06)
+      for (let j = 0; j < 4; j++) {
+        let a = t * 3 + (j * PI) / 2,
+          k = round(16 * cos(a)),
+          z = b + round(12 * sin(a));
+        D("V", k, z, 3);
+        D("C", k, z, 2);
+        L("C", k, z, k + round(2 * sin(beat + j)), z - 5);
+        R("w", k - 1, z, 2, 2);
+      }
+  }
+  function wolf() {
+    const b = Y - 10,
+      z = b - 8 - round(5 * hit),
+      x = side ? 7 : 0;
+    function tail() {
+      const k = round(4 * sin(beat * 2));
+      outline("A", -4, b + 2, -13, b + k, 6);
+      outline("L", -13, b + k, -17, b - 4 + k, 4);
+      L("w", -14, b - 1 + k, -18, b - 5 + k, 2);
+    }
+    if (!back) tail();
+    for (let j of both)
+      for (let d of side ? both : [1]) {
+        let k = (side ? 6 : 5) * j + round(side ? v * 3 * d * j : 0),
+          h = -round(max(0, v * j * d) * 4);
+        outline(d === -1 ? "I" : "A", k, h - 2, (side ? 6 : 5) * j, b, 3);
+        box(k - 2, h - 3, 5, 2, "L", "U");
+      }
+    oval(0, b, side ? 10 : 8, 7, "I", "A");
+    R("L", -5, b - 5, 10);
+    for (let j of both)
+      for (let n = 0; n < 3; n++) {
+        L("k", x, b - 4, x + j * (7 - n * 2), b + 2 + n * 2, 4);
+        L(n === 0 ? "L" : "U", x, b - 4, x + j * (7 - n * 2), b + 1 + n * 2, 3);
+      }
+    for (let j of both) {
+      spike(x + 5 * j, z - 4, 2 * j, 6, "A", "U");
+      L("P", x + 5 * j, z - 4, x + 6 * j, z - 7);
+    }
+    oval(x, z, 8, 6, "I", "A");
+    D("L", x + F, z + 1, 6, 4);
+    if (back) {
+      tail();
+      return;
+    }
+    pupils(x + F, z - 1, 4, "g", true);
+    if (!shut)
+      for (let j of side ? [1] : both) {
+        R("y", x + F + 4 * j - 1, z - 1, 3);
+        R("k", x + F + 4 * j, z - 1);
+      }
+    let dx = x + 2 * F,
+      h = z + 2 - round(hit * 3);
+    oval(dx, h, 3, 2, "U", "w");
+    R("k", dx - 1, h - 1, 3, 2);
+    R("k", dx - 2, h + 2, 5, 1 + round(hit * 3));
+    if (hit > 0.25) {
+      R("q", dx - 1, h + 4, 3);
+      R("w", dx + 2, h + 2, 1, 2);
+    }
+    pin(x, b + 1, "C");
+    if (act > 0.2) {
+      D("y", -13, -31, 5);
+      D("A", -11, -33, 4);
+      star(-10, -29, 1, "w");
+      mote(x, z, 6, 14, "l");
+    }
+  }
+
+  function brute() {
+    const big = id === 81,
+      s = big ? 1 : -1,
+      b = Y - (big ? 14 : 10),
+      z = b - (big ? 10 : 7) + round(2 * hit);
+    const d = big ? "#713448" : "#225352",
+      m = big ? "#cc594c" : "#4e9b65",
+      l = big ? "#ffa968" : "#99d86c",
+      w = big ? 9 : 7;
+    for (let j of both) {
+      let x = side ? round(j * v * 5) : j * (big ? 6 : 4),
+        h = -round(max(v * j, 0) * 3);
+      outline(d, x, h - 2, x, b + 3, big ? 6 : 4);
+      box(x - 2, h - 3, big ? 6 : 4, 2, "b", "m");
+    }
+    oval(0, b, w, big ? 10 : 7, d, m);
+    L("k", -5, b - 4, 6, b + 3, 4);
+    L("b", -5, b - 4, 6, b + 3, 2);
+    R("k", 1 - w, b + 3, w * 2 - 1, 4);
+    R("m", 2 - w, b + 4, w * 2 - 3, 2);
+    R("g", F - 2, b + 4, 5, 2);
+    R("b", F - 1, b + 4, 3);
+    for (let j of side ? [-1] : both) {
+      let h = b + round(3 * v * j + 1);
+      outline(d, j * (w - 1), b - 3, j * (w + 1), h, big ? 6 : 4);
+      oval(j * (w + 1), h, big ? 4 : 3, big ? 4 : 3, d, m);
+      R(l, j * (w + 1) - 1, h - 1, 2);
+      if (big) {
+        box(j * w - 4, b - 7, 8, 5, "A", "L");
+        spike(j * w, b - 8, j * 2, 3);
+      }
+    }
+    for (let j of both) {
+      let x = j * w;
+      P("k", [
+        [x - j * 4, z + 4],
+        [x + 5 * j, z - 4],
+        [x - j * 5, z - 3],
+      ]);
+      L(l, x - j * 3, z + 1, x + 3 * j, z - 3, 2);
+      R("g", x + j, z, 1, 3);
+      if (big) spike(x - j * 3, z - 5, j * 3, 7, "X", "i");
+    }
+    oval(0, z, w, 7, d, m);
+    R(l, -4, z - 5, 7);
+    R(l, -6, z - 4, 4);
+    if (!big) {
+      L("k", -5, z - 4, 2, z - 8, 4);
+      L("h", -5, z - 4, 2, z - 8, 2);
+      R("r", -2, z - 7, 4);
+      R("b", -7, z - 4, 15, 2);
+      R("Y", -5, z - 4, 8);
+    } else
+      for (let j of both) {
+        L("k", 0, z - 3, j * 4, z - 5, 3);
+        L("A", 0, z - 3, j * 4, z - 5);
+      }
+    if (!back) {
+      pupils(F, z, w - 4, "g", true);
+      let k = F;
+      D(d, k, z + 2, 2, 1);
+      R(l, k - 1, z + 1, 2);
+      R("k", k - 4, z + 4, 8, 1 + round(2 * hit));
+      for (let j of both) {
+        R("i", k + 3 * j - 1, z + 3, 2, 3);
+        R("w", k + 3 * j - 1, z + 2);
+      }
+    }
+    if (back) return;
+    if (big) {
+      let j = side ? 1 : -1,
+        x = j * 12,
+        h = b + 1 - round(4 * act),
+        q = 1.87 * hit;
+      let a = x + j * (6 + 6 * sin(q)),
+        k = h - 14 * cos(q);
+      outline("b", x, h, a, k, 3);
+      L("o", x, h, a, k);
+      oval(a, k, 6, 7, "n", "A");
+      R("L", a - 4, k - 4, 6);
+      R("g", a - 4, k + 3, 9);
+      for (let j of both) {
+        diamond("k", a + j * 5, k, 3, 2);
+        diamond("U", a + j * 5, k, 2, 1);
+      }
+      oval(x, h, 4, 4, d, m);
+      if (ph > 0.34) smash(j * 18);
+    } else {
+      let dx = side ? 1 : -1,
+        sx = dx * (8 + 4 * hit),
+        h = b - 1 - 5 * act;
+      outline(m, dx * 5, b, sx, h, 3);
+      oval(sx, h, 2, 2, d, l);
+      if (ph < 0.69) {
+        const u = max(0, (ph - 0.33) / 0.36);
+        const a = sx + dx * (3 + 16 * u),
+          k = h - 3 - sin(u * PI) * 10 + 4 * u;
+        oval(a, k, 3, 3, "A", "L");
+        R("w", a - 1, k - 1, 2);
+        if (u > 0.1) L("y", a - dx * 3, k, a - dx * 6, k + 2);
+      } else if (ph < 0.81) star(dx * 28, -12, 3, "y");
+    }
+  }
+  function mimic() {
+    const q = round(walk ? max(0, v) * 5 : act * 2),
+      gape = round(
+        3 +
+          sin(beat * 2) * 1.4 +
+          11 * pulse(ph, 0.08, 0.51) +
+          5 * pulse(ph, 0.53, 0.74),
+      );
+    const b = -q - 6,
+      w = side ? 10 : 12,
+      h = b - gape;
+    box(-w + 1, b, 2 * w - 1, 5, "b", "o");
+    R("g", -w + 1, b + 3, 2 * w - 1);
+    box(-w + 1, h, 2 * w - 1, gape, "k");
+    if (!back) {
+      for (let j of side ? [1] : both) {
+        let x = side ? 6 : j * 6;
+        if (!shut) L("y", x - j * 2, h + 2, x + j * 2, h + 1, 2);
+      }
+      if (gape > 4) {
+        let x = side ? 11 : 1,
+          z = b + round(4 * sin(beat * 3));
+        outline("q", F, b - 3, x + F * 3, z, 3);
+        R("P", x + F * 3 - 1, z - 1, 3);
+        for (let j = -2; j <= 2; j++) {
+          let x = 4 * j + F;
+          R("U", x - 1, h, 2, 3);
+          R("w", x, h + 2, 1, 2);
+          R("i", x - 1, b - 2, 2, 2);
+          R("w", x, b - 3);
+        }
+      }
+    }
+    box(-w, h - 6, 2 * w, 6, "b", "Y");
+    R("o", -w + 1, h - 5, 2 * w - 3, 3);
+    box(-w + 2, h - 8, 2 * w - 4, 2, "m", "X");
+    R("g", -w, h - 1, 2 * w);
+    for (let j of both) {
+      R("j", j * (w - 3) - 1, h - 7, 3, 7);
+      R("y", j * (w - 3), h - 7, 1, 6);
+      R("g", j * (w - 3) - 1, b, 3, 4);
+      R("i", j * (w - 3), b + 1);
+    }
+    if (!back) {
+      box(2 * F - 2, h - 3, 5, 5, "Y", "y");
+      R("k", 2 * F, h - 2, 1, 3);
+      R("k", 2 * F - 1, h - 2, 3);
+    }
+    if (ph > 0.43 && ph < 0.6) for (let j of both) star(j * 15, b - 4, 2, "y");
+    if (gape > 7) mote(0, h - 7, 6, 13, "g");
+  }
+  function stone(x, b, w, h) {
+    box(x - w, b - h, 2 * w + 1, 2 * h + 1, "A", "L");
+    R("N", x - w + 1, b + h - 1, 2 * w, 2);
+    R("U", x - w + 1, b - h, 3);
+    R("N", x + w - 1, b - h + 1, 2, 2 * h - 2);
+    R("L", x - w + 2, b - h + 2, 3);
+    R("k", x - w, b + h);
+    R("k", x + w, b - h);
+  }
+  function golem() {
+    const b = Y - 16 + round(2 * hit);
+    for (let j of both) {
+      let x = side ? round(j * 6 * v) : j * 6,
+        h = -round(max(j * v, 0) * 4);
+      stone(x, h - 6, 4, 4);
+      stone(x, h - 3, 5, 2);
+    }
+    stone(0, b, 9, 7);
+    stone(0, b - 7, 7, 5);
+    if (!back) {
+      let x = F * 2;
+      R("k", x - 5, b - 8, 10, 3);
+      R("E", x - 4, b - 7, 8);
+      R("w", x - 1, b - 7, 2);
+      diamond("I", F, b + 1, 5, 6);
+      diamond("c", F, b + 1, 4, 5);
+      diamond("E", F, b + 1, 2, 4);
+      R("w", F, b - 1, 1, 3);
+    }
+    for (let j of side ? [1] : both) {
+      const k = side ? 1 : j;
+      let u = side ? -2 : j * 12,
+        x = u + round(k * (2 + (side ? 17 : 9) * hit)),
+        z = b + 3 + round(3 * j * v - 4 * hit);
+      outline("N", u, b - 4, x, z, 5);
+      stone(u, b - 3, 5, 5);
+      R("E", u - 2, b - 5, 5);
+      R("E", u, b - 5, 1, 4);
+      spike(u, b - 8, j * 2, 4, "c", "E");
+      stone(x, z, 5 + round(hit * 2), 5 + round(hit * 2));
+      for (let n = -1; n < 2; n++) R("I", x + n * 3, z + 1, 1, 4);
+      R("T", x - 3, z - 2, 7);
+      if (hit > 0.2) {
+        sparkRing(x, z, 9 * hit);
+        star(x, z - 2, 2, "E");
+      }
+    }
+  }
+  function maou() {
+    const b = Y - 18 - round(3 * act),
+      z = b - 7,
+      wave = round(4 * sin(beat * 2) + act * 4);
+    for (let j of side ? [-1] : both)
+      mirror(j, () => {
+        const a = [5, b],
+          el = [14, b - 8 - wave],
+          tip = [24, b - 10 - wave],
+          end = [24, b + 7 - wave],
+          m = [17, b + 2 - wave];
+        let pts = [
+          a,
+          el,
+          tip,
+          end,
+          m,
+          [15, b + 8 - wave],
+          [12, b + 4 - wave],
+          [9, b + 10],
+          a,
+        ];
+        P("D", pts);
+        path("k", pts, 2);
+        P("v", [el, [22, tip[1] + 2], m]);
+        L("q", ...el, ...m);
+        path("V", [a, el, tip]);
+        spike(14, el[1], 2, 3, "Z", "w");
+        R("P", 18, tip[1] + 2, 3);
+      });
+    for (let j of both) {
+      let x = side ? round(v * j * 5) : j * 5;
+      box(x - 2, -6 - round(max(0, j * v) * 3), 5, 5, "I", "V");
+    }
+    for (let i = 0; i < 15; i++) {
+      const w = round(5 + i * 0.43),
+        x = round(sin(beat - i * 0.4) * (i / 8));
+      R("k", x - w, b + i, w * 2 + 1, 2);
+      R("I", x - w + 1, b + i, w * 2 - 1);
+      R("V", x - w + 2, b + i, 2);
+      R("v", x + w - 4, b + i, 3);
+      if (!back) {
+        R("g", F - 3, b + i);
+        R("g", F + 3, b + i);
+        R("D", F - 2, b + i, 5);
+      }
+    }
+    for (let j of side ? [-1] : both) {
+      let x = j * (side ? 3 : 9),
+        h = b + 4 - round(7 * act) + round(v * 2 * j);
+      outline("N", x, b, x, h, 4);
+      oval(x, h, 3, 3, "J", "Z");
+      diamond("k", x, b - 1, 5, 5);
+      diamond("V", x, b - 2, 4, 3);
+      R("g", x - 3, b - 2, 7);
+      R("y", x - 2, b - 2, 2);
+    }
+    for (let j of both) {
+      path(
+        "k",
+        [
+          [j * 5, z - 2],
+          [j * 10, z - 5],
+          [j * 12, z - 10],
+        ],
+        5,
+      );
+      path(
+        "Y",
+        [
+          [j * 5, z - 2],
+          [j * 10, z - 5],
+          [j * 12, z - 10],
+        ],
+        3,
+      );
+      L("y", j * 10, z - 5, j * 12, z - 10);
+      R("w", j * 12, z - 10);
+    }
+    oval(0, z, 9, 8, "I", "N");
+    for (let j of both) {
+      L("k", j * 6, z - 4, j * 8, z + 6, 4);
+      L("L", j * 6, z - 4, j * 8, z + 6, 2);
+      R("U", j * 7, z, 1, 4);
+    }
+    if (!back) {
+      D("k", F, z + 1, 6, 4);
+      for (let j of side ? [1] : both) {
+        let x = F + 4 * j;
+        L("q", x - j * 2, z + 2, x + j, z, shut ? 1 : 2);
+        if (!shut) R("y", x - 1, z + 1, 2);
+      }
+      gem(F, z - 4, "q");
+      pin(F, b + 1, "q");
+    }
+    if (act > 0.1) {
+      sparkRing(0, -3, 18 * act, "Z");
+      for (let j of both) {
+        let x = j * 14 + F * 2,
+          k = b - 3 + round(4 * sin(t * 6));
+        D("I", x, k, 5);
+        D("V", x, k, 4);
+        D("D", x, k, 3);
+        star(x, k, 2, "P");
+      }
+      mote(0, -18, 8, 23, "P");
+    }
+  }
+  const monsters = {
+    59: rabbit,
+    18: kinoko,
+    26: bat,
+    14: ghost,
+    48: wolf,
+    25: brute,
+    49: mimic,
+    29: golem,
+    81: brute,
+    9: maou,
+  };
+
+  function regalia(H) {
+    const i = id,
+      j = side ? 1 : 0,
+      flutter = round(sin(beat * 2));
+    attach(j, H, () => {
+      const band = (c, hi = "y", w = 7, z = -3) => {
+        box(-w, z, w * 2 + 1, 2, c, hi);
+      };
+      const cap = (c, a, w = 8) => {
+        oval(0, -3, w, 5, c, a);
+        R("w", -4, -6, 3);
+      };
+      const crest = (x = 0, c = "C") => {
+        if (!back) pin(x, -3, c);
+      };
+      const horns = (c = "X") => {
+        for (const j of both) {
+          spike(j * 6, -4, j * 4, 6, c, "i");
+          R("Y", j * 7, -6, 1, 2);
+        }
+      };
+      const bloom = (x, y, c = "q", a = "P") => {
+        for (const [u, v] of [
+          [-2, 0],
+          [0, -2],
+          [2, 0],
+          [0, 2],
+        ])
+          D(c, x + u, y + v, 1);
+        D(a, x, y, 2);
+        R("y", x - 1, y - 1, 2, 2);
+        R("w", x - 1, y - 1);
+      };
+      const bow = (x, y, c = "r", l = "h") => {
+        for (let j of both) {
+          diamond("k", x + j * 3, y, 3, 3);
+          diamond(c, x + j * 3, y, 2, 2);
+          R(l, x + j * 3 - 1, y - 1, 2);
+        }
+        R("g", x - 1, y - 1, 3, 2);
+      };
+      if (i === 5 || i === 75) {
+        cap(i === 5 ? "v" : "I", i === 5 ? "r" : "J");
+        if (i === 75) {
+          for (let j of both) {
+            outline("I", j * 4, -4, j * 10, -7, 4);
+            L("g", j * 3, -4, j * 10, -8);
+          }
+          outline("r", -5, -5, -9, -11 + flutter, 2);
+          R("h", -9, -10 + flutter, 3);
+        } else {
+          L("v", -6, -3, -10, 1 + flutter, 3);
+          R("g", -9, 1 + flutter, 2);
+          R("y", -4, -5, 2);
+        }
+        band(i === 5 ? "r" : "N", "g", 8);
+        if (!back) {
+          art([".www.", "wwwww", "wkwkw", ".w.w."], F - 2, -6);
+          if (!side) {
+            D("k", -3, 2, 2);
+            L("k", -5, 1, 0, -1);
+            R("L", -4, 1);
+          }
+          if (i === 75) {
+            L("b", -3, 5, 4, 5, 2);
+            R("X", 0, 5);
+          }
+        }
+      } else if (i === 7 || i === 100) {
+        if (i === 7) {
+          for (let j of [-1, 1, 0]) oval(5 * j, j ? -6 : -8, 4, 4, "U", "w");
+          R("w", -7, -7, 15, 4);
+          R("U", -3, -7, 1, 3);
+          R("U", 4, -7, 1, 4);
+        } else {
+          cap("a", "o");
+          R("y", -5, -5, 2);
+          R("y", -1, -6, 2);
+          R("y", 3, -5, 2);
+        }
+        band("U", "w", 7);
+        R("r", -6, -2, 3);
+      } else if (i === 8) {
+        oval(0, 0, 10, 9, "A", "U");
+        if (!back) {
+          oval(F, 0, 8, 7, "B", "G");
+          D("I", F, 1, 6, 4);
+          L("C", F - 5, -2, F + 2, -4, 2);
+          R("w", F - 4, -3, 3);
+          R("T", F, 4, 4);
+          star(F + 4, 0, 1, "y");
+        } else {
+          box(-5, -2, 10, 4, "L", "w");
+          R("c", -2, -1, 6);
+        }
+        for (let j of side ? [-1] : both) {
+          box(j * 9 - 1, -1, 3, 5, "L", "w");
+          R("r", j * 9, 0, 1, 3);
+        }
+      } else if (i === 11) {
+        let u = -10 + flutter;
+        D("j", 0, u, 7, 2);
+        D("y", 0, u - 1, 7, 2);
+        D("g", 0, u - 1, 5, 1);
+        R("w", -5, u - 2, 4);
+        for (let j of both) {
+          L("L", j * 6, -2, j * 10, -6, 3);
+          L("w", j * 6, -2, j * 10, -6);
+          R("g", j * 7, -1);
+        }
+      } else if ([24, 43, 61, 62].includes(i)) {
+        for (let j of both) {
+          let a = [
+            [0, -7],
+            [j * 7, -3],
+            [j * 7, 5],
+          ];
+          path("k", a, 5);
+          path(B, a, 3);
+          path(i === 62 ? "g" : C, [
+            [0, -8],
+            [j * 7, -4],
+            [j * 8, 4],
+          ]);
+        }
+        if (back) {
+          D(A, 0, 0, 7, 6);
+          L(B, 0, -6, -4, 2, 2);
+          gem(0, 2, "V");
+        } else if (i === 62) crest(0, "q");
+      } else if (i === 30 || i === 46) {
+        if (i === 46) horns("r");
+        else {
+          L("N", -6, -4, 0, 0, 3);
+          L("J", 5, -5, 0, 0, 2);
+        }
+        for (let j of side ? [-1] : both) {
+          L("k", j * 5, 2, j * 11, -2, 4);
+          L("Z", j * 5, 2, j * 10, -1, 2);
+          R("y", j * 7, 2, 1, 3);
+        }
+      } else if (i === 31 || i === 69 || i === 64 || i === 79) {
+        if (i === 31)
+          for (let a = -2; a <= 2; a++) {
+            outline("U", a * 3, -5, a * 4, -8 + abs(a), 2);
+            R("w", a * 4 - 1, -8 + abs(a), 2);
+          }
+        else {
+          band(
+            i === 69 ? "b" : i === 79 ? "Q" : "v",
+            i === 69 ? "u" : i === 79 ? "P" : "r",
+          );
+          if (i === 79) {
+            box(-3, -4, 7, 3, "A", "U");
+            R("y", 0, -3);
+            bloom(-6, -5);
+          }
+          if (i === 64) outline("r", -6, -3, -12, -5 + flutter, 1);
+        }
+        if (!back && i === 31)
+          for (let j of side ? [1] : both) {
+            let x = side ? 4 : j * 3;
+            D("k", x, 2, 3);
+            D("l", x, 2, 2);
+            R("w", x - 1, 1, 2);
+            R("G", x, 3, 2);
+          }
+      } else if ([32, 36, 38].includes(i)) {
+        cap(i === 36 ? "b" : "m", i === 36 ? "m" : "X");
+        R(i === 32 ? "G" : i === 38 ? "a" : "d", -7, -4, 15, 2);
+        band(i === 36 ? "m" : "X", i === 36 ? "X" : "y", 10, -2);
+        if (i === 36) {
+          for (let j of both) outline("m", 7 * j, -1, 10 * j, -4, 1);
+          crest(0, "Y");
+        }
+        if (i === 32) {
+          L("G", -5, -3, -9, -7, 3);
+          L("T", -5, -3, -8, -7);
+          R("y", -8, -7);
+        }
+        if (i === 38) {
+          R("y", -1, -7, 2, 4);
+          for (let x of [-5, 4]) R("b", x, -5, 1, 2);
+        }
+      } else if ([33, 35, 41, 71, 77, 78].includes(i)) {
+        if (i === 33) {
+          if (back) bow(0, 2);
+          else bow(-5, -5);
+          L("r", -7, -4, -9, 4 + flutter, 2);
+        }
+        if (i === 35) {
+          band("j", "g");
+          crest(0, "q");
+          bloom(-6, -4, "D", "P");
+          R("y", 7, 1, 1, 5);
+        }
+        if (i === 41) {
+          for (let j of both) {
+            oval(j * 7, -4, 4, 4, "q", "P");
+            star(j * 7, -5, 1, "w");
+            R("F", 7 * j, 0, 1, 4);
+          }
+          crest(0, "q");
+        }
+        if (i === 71) {
+          bloom(-6, -4, "c", "l");
+          R("l", -7, -1, 1, 5);
+          R("C", -7, 4, 2);
+        }
+        if (i === 77) {
+          for (let j = -2; j <= 2; j++)
+            bloom(j * 3, -7 + abs(j), j % 2 ? "S" : "Y", j % 2 ? "E" : "w");
+        }
+        if (i === 78) {
+          for (let j = -3; j <= 3; j++)
+            oval(j * 2, -7 + round(j * j * 0.44), 2, 2, "L", "w");
+          R("w", -4, -6, 9);
+          bow(-6, -3, "N", "V");
+        }
+      } else if (i === 37 || i === 74) {
+        if (i === 37) {
+          cap("b", "m");
+          band("m");
+          horns();
+          crest(0, "r");
+        } else {
+          horns("g");
+          for (let j of [-1, 0, 1]) D("V", j * 3, -5, 2);
+        }
+      } else if (i === 39) {
+        box(-6, -7, 12, 5, "U", "w");
+        R("w", -4, -8, 9, 4);
+        R("q", -2, -6, 5);
+        R("q", 0, -8, 1, 5);
+      } else if (i === 40) {
+        for (let j of both) {
+          oval(7 * j, -1, 4, 5, "v", "r");
+          D("h", 7 * j - 1, -3, 2);
+        }
+        box(-4, -9, 9, 6, "B", "c");
+        band("c", "Y", 6);
+        bloom(-5, -5, "Y", "y");
+        if (!back) D("r", F, 4, 1);
+      } else if (i === 42) {
+        for (let j of both) {
+          spike(j * 5, -4, j * 2, 6, "A", "L");
+          R("P", j * 6, -7, 1, 3);
+        }
+        if (!back) {
+          D("U", F, 4, 4, 2);
+          R("k", F - 1, 3, 3, 2);
+        }
+      } else if (i === 44 || i === 60 || i === 66 || i === 70) {
+        cap(A, B);
+        band(A, C, 8);
+        for (let j of both) {
+          if (i === 60 || i === 70) {
+            for (let n = 0; n < 3; n++) {
+              outline(
+                i === 70 ? "w" : "C",
+                j * 6,
+                -2 + n,
+                j * (11 - n),
+                -8 + n * 3,
+                1,
+              );
+            }
+            R("g", j * 7, -1, 1, 5);
+          } else box(j * 7 - 1, -2, 2, 6, A, C);
+        }
+        if (i === 60) {
+          L("C", 0, -4, -5, -10, 3);
+          L("l", 0, -4, -4, -10);
+        }
+        if (i === 66) {
+          R("Y", -1, -8, 3, 6);
+          R("y", -5, -1, 10);
+        }
+        if (!back && i === 44) {
+          box(-6, 0, 13, 3, "I", "C");
+          L("l", 0, 2, 5, 0);
+          R("w", -4, 1, 3);
+        }
+        crest(0, i === 66 ? "r" : "C");
+      } else if ([65, 68, 101].includes(i)) {
+        cap(A, B);
+        band(A, i === 101 ? "C" : "L", 7);
+        R("k", side ? 4 : -5, -1, side ? 7 : 11);
+        if (i !== 101) crest(0, i === 65 ? "Y" : "r");
+      } else if (i === 67) {
+        cap("b", "m");
+        band("b", "a");
+        for (let j of both) {
+          box(j * 3 - 2, -5, 4, 3, "G", "l");
+          R("C", j * 3, -4, 2);
+        }
+      } else if (i === 72) {
+        D("G", 0, -5, 8, 3);
+        D("X", 0, -6, 6, 2);
+        R("E", -4, -7, 9);
+        R("w", -3, -7, 3);
+        if (!back) R("Y", F - 3, 4, 7, 2);
+      } else if (i === 73) {
+        box(-3, -8, 6, 3, "v", "r");
+        R("h", -2, -9, 4);
+        if (!back) {
+          outline("r", F, 3, F + (side ? 8 : 4), 4, 2);
+          R("h", F, 2, 4);
+        }
+      } else if (i === 76) {
+        cap("v", "r");
+        band("U", "w", 8);
+        L("r", 0, -6, -8, -5 + flutter, 4);
+        oval(-9, -4 + flutter, 3, 3, "U", "w");
+      } else if (i === 80) {
+        spike(0, -5, 0, 6, "X", "i");
+        if (!back) {
+          R("o", -5, 0, 11, 5);
+          oval(F, 2, 5, 4, "i", "w");
+          D("d", F, 2, 2, shut ? 0 : 2);
+          R("r", F, 3);
+          R("w", F - 1, 1);
+        }
+      } else if (i === 10) {
+        L("U", -5, -4, 5, -1, 2);
+        R("v", -3, -4, 1, 3);
+      }
+      if (back) return;
+      if ([17, 43, 62].includes(i)) {
+        D(i === 17 ? "U" : "k", F, 2, 6, 5);
+        if (i === 17) {
+          D("U", 0, -2, 7, 4);
+          R("w", -4, -4, 6);
+        }
+        for (let j of side ? [1] : both) {
+          let x = side ? 5 : j * 3;
+          D("k", x, 2, 2);
+          R(i === 17 ? "V" : "q", x - 1, 2, 2, shut ? 1 : 2);
+          R("y", x, 2);
+        }
+        for (let j = -1; j < 2; j++) R("w", F + 2 * j, 5, 1, 2);
+      }
+      if (i === 69 || i === 76) {
+        D("2", F, 7, 6, 4);
+        D("3", F, 7, 5, 3);
+        R("4", F - 4, 6, 9);
+        R("b", F - 1, 6, 3);
+        R("4", F - 2, 9, 4);
+      }
+      if ([10, 30, 42, 46, 74].includes(i))
+        for (let j of both) R("i", F + j * 2, 5, 1, 2);
+      if (has("mask")) {
+        R("I", F - 5, 4, 11, 3);
+        R("J", F - 4, 4, 7);
+      }
+    });
+  }
+  function plumage(c) {
+    const insect = c === 77,
+      dark = [46, 73, 90].includes(c);
+    for (let sign of side ? [-1] : both)
+      mirror(sign, () => {
+        const wave = round(sin((walk ? 2 : 3) * beat) * 5 + act * 4),
+          z = Y - 20 - wave;
+        if (insect) {
+          oval(11, z + 3, 5, 7, "c", "E");
+          oval(11, z + 10, 4, 4, "V", "l");
+          D("w", 12, z + 1, 2);
+        } else if (c === 46 || c === 90) {
+          let pts = [
+            [4, Y - 14],
+            [12, z],
+            [18, z - 1],
+            [17, z + 10],
+            [13, z + 7],
+            [11, z + 12],
+            [7, z + 9],
+          ];
+          P(c === 46 ? "v" : "A", pts);
+          path("k", pts, 2);
+          L(c === 46 ? "r" : "L", 12, z, 16, z + 6);
+          L("Z", 6, Y - 14, 12, z);
+        } else
+          for (let m = 0; m < 4; m++) {
+            const x = 18 - m * 2,
+              h = z + m * 4;
+            outline(dark ? "N" : "L", 4, Y - 11, x, h, 4);
+            L(dark ? "A" : "w", 4, Y - 12, x, h - 1, 2);
+            R(dark ? "V" : "U", x - 1, h, 2);
+          }
+      });
+  }
+
+  function equipment(j) {
+    const i = id,
+      kind = outfit.gear;
+    const reach = kind === "punch" || kind === "claw" ? round(8 * hit) : 0;
+    const x = j * ((side ? 11 : 10) + reach),
+      z = Y - 9 + round(v * j * 1.5 - 4 * act);
+    const rod = (c = "m", r = 11) => {
+      outline(c, 0, -r, 0, 5, 1);
+      R("g", 0, 2, 1, 2);
+    };
+    const pieces = (color, count = 8) => {
+      glitter(x, z - 4, t * 1.18, count, 14, color);
+    };
+    hand(j, x - j, z);
+    attach(x, z, () => {
+      switch (kind) {
+        case "cutlass":
+        case "sabre":
+        case "dagger":
+        case "baton":
+        case "lance":
+        case "fork":
+        case "scythe":
+        case "axe":
+        case "hammer":
+        case "club":
+        case "rake":
+        case "bone":
+        case "cucumber": {
+          const long = ["lance", "fork", "scythe"].includes(kind),
+            tool = ["club", "axe", "hammer", "rake"].includes(kind);
+          const len = long
+            ? 17
+            : tool
+              ? 12
+              : kind === "dagger" || kind === "bone" || kind === "cucumber"
+                ? 7
+                : 11;
+          const angle =
+            -1.38 - 0.42 * pulse(ph, 0, 0.39) + (tool ? 1.97 : 1.63) * hit;
+          const pt = (n, q = 0) => [
+            round(j * (n * cos(angle) - q * sin(angle))),
+            round(n * sin(angle) + q * cos(angle)),
+          ];
+          const metal =
+            kind === "fork"
+              ? "Y"
+              : kind === "baton"
+                ? "c"
+                : kind === "cucumber"
+                  ? "e"
+                  : "U";
+          outline(tool || long ? "m" : metal, ...pt(-3), ...pt(len), 2);
+          if (tool) {
+            if (kind === "rake") {
+              for (let n of [-3, 0, 3])
+                outline("L", ...pt(len, n), ...pt(len + 4, n), 1);
+              outline("U", ...pt(len, -3), ...pt(len, 3), 1);
+            } else if (kind === "club") {
+              outline("b", ...pt(4), ...pt(len), 5);
+              L("m", ...pt(4, -1), ...pt(len, -1));
+              for (let n = 0; n < 3; n++)
+                D("U", ...pt(5 + 3 * n, n % 2 ? 2 : -2), 1);
+            } else if (kind === "hammer") {
+              outline("A", ...pt(len - 1, 4), ...pt(len - 1, -4), 5);
+              L("U", ...pt(len + 1, 4), ...pt(len + 1, -4));
+              L("L", ...pt(len - 1, 2), ...pt(len - 1, -3), 2);
+            } else {
+              for (const q of both) {
+                const pts = [
+                  pt(len),
+                  pt(len + 2, 5 * q),
+                  pt(len - 4, 5 * q),
+                  pt(len - 2),
+                ];
+                P("A", pts);
+                path("k", pts);
+                L("w", ...pt(len + 1, 4 * q), ...pt(len - 3, 4 * q));
+              }
+            }
+          } else if (kind === "fork") {
+            for (const n of [-3, 0, 3])
+              outline("Y", ...pt(len - 5, n), ...pt(len, n), 1);
+            L("g", ...pt(len - 5, -3), ...pt(len - 5, 3), 2);
+          } else if (kind === "scythe") {
+            const pts = [pt(12, -3), pt(16), pt(16, 4), pt(14, 7), pt(8, 9)];
+            path("k", pts, 4);
+            path("L", pts, 2);
+            path("l", pts);
+          } else if (kind === "lance") {
+            outline("g", ...pt(len - 4), ...pt(len + 1), 3);
+            L("w", ...pt(len - 4), ...pt(len + 3));
+            gem(...pt(len - 4), i === 60 ? "C" : "y");
+          } else if (kind === "bone") {
+            for (let n of [-2, len]) for (let q of both) D("w", ...pt(n, q), 1);
+          } else if (kind === "cucumber") {
+            L("T", ...pt(0), ...pt(len), 3);
+            R("G", ...pt(5));
+          } else {
+            L("w", ...pt(2, 1), ...pt(len, 1));
+            outline("g", ...pt(2, -3), ...pt(2, 3), 1);
+            if (kind === "sabre" || kind === "cutlass")
+              L("l", ...pt(len), ...pt(len + 2, -2), 2);
+          }
+          break;
+        }
+        case "harp": {
+          path(
+            "k",
+            [
+              [0, 2],
+              [-4, -7],
+              [2, -9],
+              [4, -5],
+              [0, 2],
+            ],
+            3,
+          );
+          path("g", [
+            [0, 2],
+            [-4, -7],
+            [2, -9],
+            [4, -5],
+            [0, 2],
+          ]);
+          for (let k of [-2, 0, 2]) R(k ? "i" : "y", k, -7, 1, 6);
+          break;
+        }
+        case "veil":
+        case "fan":
+        case "leaf": {
+          for (let n = -2; n <= 2; n++) {
+            let a = n * (2 + act),
+              b = -8 + abs(n);
+            L(
+              kind === "leaf" ? "e" : kind === "fan" ? "r" : "q",
+              0,
+              0,
+              a,
+              b,
+              3,
+            );
+            L(n % 2 ? "w" : "y", 0, 0, a, b);
+            R(kind === "leaf" ? "l" : "X", a - 1, b, 2);
+          }
+          break;
+        }
+        case "flask":
+        case "glass": {
+          box(-1, -8, 3, 6, "U", "w");
+          oval(0, -4, 4, 4, "A", i === 31 ? "e" : "v");
+          R(i === 31 ? "E" : "P", -2, -5, 4);
+          R("w", -2, -6, 2);
+          break;
+        }
+        case "pan":
+        case "lens": {
+          outline("b", 0, 0, j * 2, -5, 2);
+          oval(j * 2, -6, 4, 4, "I", kind === "pan" ? "A" : "C");
+          if (kind === "pan") {
+            D("w", j * 2, -6 - round(12 * hit), 3, 2);
+            D("g", j * 2, -6 - round(12 * hit), 1);
+          } else R("w", j * 2 - 2, -8, 3);
+          break;
+        }
+        case "flag":
+        case "orb":
+        case "wand":
+        case "star":
+        case "flake": {
+          rod(i === 62 ? "A" : "g");
+          if (kind === "flag") {
+            box(j > 0 ? 0 : -7, -12, 8, 5, "U", "w");
+            D("r", 4 * j, -10, 1);
+          } else if (kind === "orb") {
+            oval(0, -12, 4, 4, "V", "D");
+            gem(0, -12, "Z");
+          } else {
+            star(0, -11, 4, kind === "flake" ? "l" : "y");
+            diamond(i === 41 ? "q" : "C", 0, -11, 2, 2);
+            R("w", 0, -12);
+          }
+          break;
+        }
+        case "firstaid":
+        case "gift":
+        case "book": {
+          if (i === 76) bowGift();
+          box(
+            -4,
+            -5,
+            8,
+            7,
+            i === 39 ? "U" : i === 76 ? "e" : "J",
+            i === 68 ? "C" : "w",
+          );
+          R(i === 39 ? "r" : "g", -3, -3, 6, 2);
+          R(i === 39 ? "r" : "g", -1, -4, 2, 5);
+          if (i === 68 && act > 0.1) {
+            R("w", -5, -5, 11, 5);
+            R("Y", 0, -5, 1, 6);
+            L("l", 0, -4, round(sin(beat * 5) * 5), -8, 2);
+          }
+          break;
+        }
+        case "bread":
+          art(
+            [
+              "..kkkkk..",
+              ".kYiyiyk.",
+              "kYiyiyiYk",
+              "koXXXXXok",
+              ".kmaaaak.",
+              "..kkkkk..",
+            ],
+            -4,
+            -5,
+          );
+          break;
+        case "tea":
+          art(
+            [
+              ".kkkkk..",
+              "kwiwwwkk",
+              "kwUUUkUk",
+              ".kUUUkk.",
+              "kyyyyyyk",
+              "kkkkkkkk",
+            ],
+            -4,
+            -5,
+          );
+          break;
+        case "rope": {
+          let a = 4 + round(hit * 5),
+            b = -5 + round(sin(beat * 2) * 2);
+          D("k", 0, b, a + 1, 4);
+          D("X", 0, b, a, 3);
+          D("b", 0, b, a - 1, 2);
+          R("g", 0, b + 3, 1, 4);
+          break;
+        }
+        case "plane":
+        case "kite": {
+          let u = j * round(14 * hit),
+            q = -4 - round(12 * act);
+          if (i === 101) {
+            L("w", 0, 0, u, q);
+            diamond("k", u, q, 4, 5);
+            diamond("r", u, q, 3, 4);
+            R("y", u, q - 3, 1, 6);
+          } else {
+            P("U", [
+              [u + 6 * j, q],
+              [u - 4 * j, q - 3],
+              [u - 2 * j, q + 3],
+            ]);
+            L("w", u - 3 * j, q - 2, u + 5 * j, q);
+            R("r", u, q);
+          }
+          break;
+        }
+        case "kunai": {
+          let dx = j * round(16 * hit);
+          for (let k = 0; k < 4; k++)
+            outline(
+              "U",
+              dx,
+              -2,
+              dx + 4 * cos(t * 9 + (k * PI) / 2),
+              -2 + 4 * sin(t * 9 + (k * PI) / 2),
+              1,
+            );
+          R("q", dx, -2);
+          break;
+        }
+        case "clubs": {
+          for (let k = 0; k < 3; k++) {
+            let u = (k * tau) / 3 + t * 5,
+              b = -5 - abs(sin(u)) * act * 21;
+            oval(
+              round((act ? 11 : 3) * cos(u)) - j * round(act * 9),
+              b,
+              2,
+              2,
+              ["r", "c", "o"][k],
+              ["P", "l", "y"][k],
+            );
+          }
+          break;
+        }
+        case "spray":
+          outline("I", -2, 1, 4, -5, 3);
+          R("L", 1, -5, 4);
+          break;
+        case "claw":
+          for (let n = -1; n < 2; n++)
+            outline("U", 0, n * 2, j * 5, n * 2 - 3, 1);
+          break;
+        case "punch":
+          oval(j, -1, 3, 3, "v", "r");
+          R("y", -1, -2, 3);
+          break;
+      }
+    });
+    if (act < 0.09) return;
+    switch (kind) {
+      case "hammer":
+      case "axe":
+      case "club":
+        smash(j * 14);
+        break;
+      case "cutlass":
+      case "sabre":
+      case "scythe":
+      case "dagger":
+      case "claw":
+      case "lance":
+      case "baton":
+        arc(
+          x,
+          z,
+          kind === "lance" ? 21 : 15,
+          i === 43 ? "Z" : i === 75 ? "y" : "l",
+          j,
+        );
+        if (hit > 0.5) star(x + j * 13, z - 2, 3, i === 61 ? "Z" : "E");
+        break;
+      case "rake":
+        for (let n = 0; n < 3; n++) {
+          let h = round((5 + n * 2) * hit);
+          if (h < 2) continue;
+          let a = j * (11 + n * 4);
+          L("G", a, 0, a, -h, 2);
+          L("T", a, -h + 2, a - 3, -h, 2);
+          L("e", a, -h + 1, a + 3, -h - 2, 2);
+        }
+        break;
+      case "spray":
+        for (let n = 0; n < 19; n++) {
+          let u = n / 19;
+          R(
+            n % 3 ? "C" : "l",
+            x + u * 19,
+            z - 6 - round(7 * sin(PI * u)) + 4 * u + sin(t * 22 + n),
+            2,
+            2,
+          );
+        }
+        break;
+      case "punch":
+        if (hit > 0.15) {
+          star(x + j * 4, z, round(hit * 6), "y");
+          L("h", x - j * 5, z + 4, x + j * 6, z + 4);
+        }
+        break;
+      case "harp":
+      case "fan":
+      case "leaf":
+      case "veil":
+      case "glass":
+      case "fork":
+      case "firstaid":
+      case "cucumber":
+      case "flake":
+      case "orb":
+      case "star":
+      case "wand": {
+        const c = {
+          harp: "y",
+          fan: "P",
+          leaf: "E",
+          veil: "P",
+          glass: "r",
+          fork: "h",
+          firstaid: "P",
+          cucumber: "C",
+          flake: "l",
+          orb: "Z",
+          star: "P",
+          wand: "y",
+        }[kind];
+        for (let n = 0; n < 7; n++) {
+          const a = (n * tau) / 7 + t * 2,
+            u = round(15 * cos(a)),
+            k = round(-17 + 13 * sin(a));
+          if (i === 39) {
+            L("q", u - 2, k, u + 2, k, 2);
+            L("q", u, k - 2, u, k + 2, 2);
+            R("w", u, k);
+          } else if (i === 11) {
+            D("y", u, k, 1);
+            R("y", u + 1, k - 4, 1, 5);
+            R("w", u + 1, k - 4, 2);
+          } else if (i === 73 || i === 35 || i === 33) {
+            L(c, u - 1, k + 1, u + 2, k - 1, 2);
+            R("w", u, k);
+          } else star(u, k, round(2.5 * act), c);
+        }
+        if (i !== 11) sparkRing(0, -4, 14 * act, c);
+        break;
+      }
+      case "tea":
+      case "bread":
+      case "pan":
+        for (let q = 0; q < 3; q++)
+          R(
+            "w",
+            x + sin(beat * 3 + q) * 3,
+            z - 8 - ((t * 12 + q * 4) % 11),
+            2,
+            2,
+          );
+        break;
+      default:
+        pieces(i === 10 ? "T" : i === 31 ? "E" : "y");
+    }
+  }
+  function bowGift() {
+    for (let j of both) diamond("r", j * 2, -6, 2, 2);
+  }
+  function citizen() {
+    const i = id,
+      robe = has("robe"),
+      armored = has("plate"),
+      j = side || back ? 1 : -1;
+    const hover = has("wings") || i === 43 || i === 71;
+    if (hover) G.translate(0, -3 - round(1.5 * sin(beat * 2)));
+    if (has("child")) Y += 3;
+    if (i === 80 || i === 74) Y -= 2;
+    if (i === 10) Y += 1 + round(sin(beat));
+    if (has("wings")) plumage(i);
+    if (!back && has("cape")) mantle();
+    if (girl && !back) locks(Y - 22, false);
+    if (has("sash")) {
+      const end = -13 - round(abs(v) * 3),
+        z = Y - 12 + round(2 * sin(beat * 2));
+      path(
+        "k",
+        [
+          [-3, Y - 13],
+          [-9, Y - 12],
+          [end, z],
+        ],
+        5,
+      );
+      path(
+        i === 79 ? "q" : "r",
+        [
+          [-3, Y - 13],
+          [-9, Y - 12],
+          [end, z],
+        ],
+        3,
+      );
+    }
+    for (let sign of both) boots(sign);
+    const w = has("fur") ? 7 : has("child") ? 4 : 5;
+    for (let n = 0; n < 14; n++) {
+      const b = Y - 16 + n,
+        u = n / 13;
+      if ((!robe && n > 10) || b > -3) break;
+      const a = round(w + (robe ? 4 * u * u : 0)),
+        x = round((robe ? 1 : 0.4) * sin(beat * 2 - u * 3) * u);
+      R("k", x - a, b, a * 2 + 1, 2);
+      R(A, x - a + 1, b, a * 2 - 1);
+      R(B, x - a + 2, b, a * 2 - 3);
+      R(C, x - a + 2, b, 2);
+      if (robe || has("coat")) {
+        const d = 1 + round(u * 2);
+        R(
+          [43, 62].includes(i) ? "N" : i === 33 && n > 5 ? "r" : "U",
+          x - d,
+          b,
+          2 * d + 1,
+        );
+        R(
+          [43, 62].includes(i) ? "V" : i === 33 && n > 5 ? "v" : "w",
+          x - d,
+          b,
+          d,
+        );
+        R(i === 71 ? "E" : "g", x + d + 1, b);
+        if (n === 12) R(i === 71 ? "l" : "g", x - a + 1, b, 2 * a - 1);
+      }
+      if (has("apron") && n > 3) R(i === 69 ? "m" : "w", -3, b, 7);
+      if (armored && n % 3 === 0) R("U", x - a + 1, b, a * 2 - 1);
+      if (i === 17) {
+        R("I", -3, b, 7);
+        if (n % 2 === 0) R("U", -3, b, 7);
+        R("w", 0, b);
+      }
+      if (i === 66 && n === 8) R("y", -4, b, 9);
+    }
+    if (!back) {
+      R(A, -5, Y - 10, 11, 2);
+      R("g", F - 1, Y - 10, 3, 2);
+      if (has("sash")) R(i === 79 ? "q" : "r", -5, Y - 14, 11, 3);
+      if (has("fur"))
+        for (let k = -2; k < 3; k++)
+          D(k % 2 ? "X" : "i", k * 2, Y - 14 + abs(k), 1, 2);
+      pin(F, Y - 13, i === 43 ? "q" : "C");
+    }
+    if (has("cape") && back) mantle();
+    if (back || side) {
+      const dx = side ? -5 : 0;
+      if (has("shell")) oval(dx, Y - 10, 6, 6, "G", "e");
+      if (has("pack") || has("tank")) {
+        box(
+          dx - 4,
+          Y - 14,
+          9,
+          8,
+          has("tank") ? "A" : "b",
+          has("tank") ? "U" : "m",
+        );
+        R("g", dx - 1, Y - 11, 3, 2);
+      }
+    }
+    if (!side) hand(-j, -j * (w + 1), Y - 9 + round(v * 2));
+    else hand(-1, round(v * 3) - 2, Y - 8);
+    top();
+    equipment(j);
+  }
+
+  // Small animals: articulated paws, a separate ear layer, and a tail that passes behind the body.
+  function companion() {
+    const [shade, fur, light, eye] = {
+      15: "mYXe",
+      19: "LUwC",
+      83: "bmoY",
+      84: "qPFC",
+      85: "LUwe",
+      97: "aoXg",
+      98: "moXc",
+      99: "mYXa",
+    }[id];
+    const panda = id === 19,
+      fox = id === 97,
+      bear = id === 83,
+      lamb = id === 85,
+      cat = id === 15,
+      dog = id === 98,
+      pig = id === 84,
+      ham = id === 99;
+    const w = ham ? 7 : bear ? 10 : 8,
+      h = ham ? 6 : bear ? 9 : 7,
+      sw = round(sin(beat * 2)),
+      fl = round(hit * (pig ? 4 : 2)),
+      x = F + fl,
+      b = Y - h - (ham ? 4 : bear ? 9 : 7) - round(act * 2),
+      paw = panda ? "N" : pig ? "q" : fur;
+    function tail() {
+      const u = back ? 1 : -1,
+        z = Y - 6 + sw;
+      if (fox) {
+        for (let j = 0; j < (cast ? 3 : 1); j++) {
+          const a = cast ? (j - 1) * 0.79 : 0,
+            e = round(10 * cos(a) + sin(beat) * 2),
+            f = round(8 * sin(a));
+          mirror(j === 2 ? 1 : -1, () => {
+            outline(shade, 3, z, e, z - 6 - f, 6);
+            oval(e, z - 5 - f, 5, 5, "a", "o");
+            spike(e + 1, z - 7 - f, 3, 6, "X", "i");
+            L("i", e, z - 8 - f, e + 3, z - 10 - f, 2);
+          });
+        }
+      } else if (dog || cat) {
+        let a = -11 + round(sin(beat * 3) * 2);
+        outline(fur, -3, z, -10, z - 1, 3);
+        outline(fur, -10, z - 1, a, z - 8, 3);
+        R("i", a - 1, z - 9, 3, 3);
+        if (cat) R("a", a - 1, z - 6, 3, 1);
+      } else if (pig) {
+        D("k", u * 8, z, 3);
+        D("P", u * 8, z, 2);
+        R("Q", u * 8, z, 2);
+      } else oval(back ? 0 : -6, z + 1, 3, 3, shade, light);
+    }
+    if (!back) tail();
+    feet(0, 0, bear ? 5 : 3, paw, panda ? "A" : "i");
+    oval(0, Y - h + 1, w - 2, h - 1, panda ? "k" : shade, panda ? "N" : fur);
+    if (!back) D("i", F, Y - h + 2, w - 4, h - 4);
+    for (const j of both) {
+      const lifts = j === 1 && [15, 98, 83].includes(id) ? hit * 8 : act * 2;
+      const dx = j * (w - 2) + F + round(side ? v * j * 2 : 0);
+      oval(dx, Y - h + 1 - lifts + v * j * 2, 2, 3, paw, panda ? "A" : light);
+      if (lifts > 3) D("P", dx, Y - h + 1 - lifts, 1);
+      mirror(j, () => {
+        const a = w - 2 + x * j,
+          z = b - h + 2 + sw * (j > 0 ? 1 : 0);
+        if (cat || fox || pig) {
+          const pts = [
+            [a - 5, z + 2],
+            [a + 2, z - (fox ? 8 : 5)],
+            [a + 3, z + 6],
+          ];
+          P(fur, pts);
+          path("k", pts, 2);
+          L(fox ? "N" : "H", a, z + 1, a + 1, z - (fox ? 4 : 2), 2);
+        } else if (dog || lamb) {
+          oval(a + 1, z + (lamb ? 3 : 5), 3, lamb ? 3 : 6, "b", "m");
+        } else
+          oval(
+            a,
+            z,
+            ham ? 3 : 4,
+            ham ? 3 : 4,
+            panda ? "I" : shade,
+            panda ? "N" : ham ? "P" : light,
+          );
+      });
+    }
+    if (!back) {
+      R(cat || dog ? "r" : "G", F - w + 3, b + h - 1, w * 2 - 5, 2);
+      pin(F, b + h + 1, fox ? "C" : "Y");
+    }
+    oval(x, b, w, h, lamb ? "U" : fur, lamb ? "w" : light);
+    if (lamb) {
+      if (!back) D("m", x + F, b + 1, 6, 5);
+      for (let j = -2; j <= 2; j++)
+        oval(x + j * 3, b - h + 1 + abs(j), 3, 3, "U", "w");
+    }
+    if (back) return;
+    const a = x + F,
+      ey = b + 1;
+    if (!lamb && !pig) D("i", a, b + 3, fox ? 6 : 4, 3);
+    for (let j of side ? [1] : both) {
+      if (panda) D("N", a + j * 4, ey, 3, 3);
+      if (fox) L("v", a + j * 4, ey, a + j * 6, ey - 2, 2);
+      if (cat || ham || pig) R("H", a + 5 * j - 1, ey + 2, 3);
+      if (cat)
+        for (let n = 0; n < 2; n++)
+          L("b", a + 5 * j, ey + 1 + n, a + 9 * j, ey + n * 3);
+    }
+    pupils(a, ey, ham || lamb ? 3 : 4, eye, fox);
+    if (!shut && (panda || lamb))
+      for (let j of side ? [1] : both)
+        R("w", a + j * (lamb ? 3 : 4) - 1, ey - 2, 2, 2);
+    if (pig) {
+      oval(a + F, b + 3, 4, 3, "q", "H");
+      for (let j of both) R("Q", a + F + j * 2, b + 2, 1, 2);
+    } else {
+      R(ham ? "Q" : "k", a + F - 1, ey + 1, 3);
+      R("k", a + F, ey + 2);
+      R("a", a + F - 1, ey + 3, 3);
+    }
+    if (cat || fox)
+      for (let j of [-1, 0, 1])
+        R(shade, x - 1 + j * 3, b - h + 2, 2, j ? 2 : 3);
+    if (panda) {
+      outline("G", -8, b + 10, -12, b - 2 - hit * 5, 2);
+      for (let j of both)
+        L("e", -11, b + 1 - hit * 5, -11 + 5 * j, b - 3 - hit * 5, 2);
+    }
+    if (ham) {
+      oval(0, Y - 4, 2, 3, "b", "A");
+      L("i", 0, Y - 6, 0, Y - 3);
+    }
+    if (act > 0.08) {
+      mote(x, b + 2, 7, 15, fox ? "E" : panda ? "T" : lamb ? "w" : "z");
+      if (cat || bear)
+        for (let i = 0; i < 3; i++) arc(x + 4, b + i * 3, 12, "y");
+      if (fox)
+        for (let j of both) {
+          oval(14 * j, b + 4 * sw, 3, 4, "c", "E");
+          L("l", 14 * j, b + 4 * sw, 14 * j + sw, b + 4 * sw - 6);
+        }
+      if (lamb || pig)
+        for (let j of both)
+          D(lamb ? "w" : "X", j * 14 * act, -3 - hit * 4, round(hit * 3));
+    }
+  }
+  function bird() {
+    const owl = id === 86,
+      ch = id === 58,
+      coat = ch ? "g" : owl ? "m" : "B",
+      lit = ch ? "y" : owl ? "o" : "J";
+    const jump = round(hit * (owl ? 7 : ch ? 5 : 2) + (walk ? abs(v) * 2 : 0)),
+      z = Y - (ch ? 8 : 11) - jump,
+      x = F,
+      w = ch ? 7 : 9;
+    feet(0, -jump, 3, "o", "g");
+    if (ch) outline("g", x, z - 4, x - 3 + v, z - 9, 2);
+    if (owl) for (let j of both) spike(6 * j, z - 6, 3 * j, 5, "b", "X");
+    oval(0, z, w, ch ? 7 : 10, coat, lit);
+    for (let j of both) {
+      let a = round(sin(beat * (ch ? 5 : 2)) * 2 + act * 8),
+        u = j * (w + 1 + round(act * 4));
+      outline(coat, j * (w - 2), z, u, z + 4 - a, 3);
+      L(lit, j * (w - 2), z - 1, u, z + 3 - a);
+      if (owl) R("X", u - 1, z + 4 - a, 2);
+    }
+    if (!back) {
+      D(ch ? "i" : "w", x, z + 3, w - 4, ch ? 3 : 6);
+      if (!ch)
+        for (let j of side ? [1] : both) {
+          D(owl ? "i" : "U", x + j * 3, z - 2, 4, 5);
+          D("w", x + j * 3, z - 2, 3, 4);
+        }
+      pupils(x, z - 2, 3, owl ? "g" : "c", owl);
+      diamond("a", x + F, z, 3, 2);
+      R("Y", x + F - 2, z - 1, 5);
+      R("g", x + F - 1, z - 1, 2);
+      if (!ch) {
+        R(owl ? "a" : "r", x - 5, z + 3, 11, 2);
+        pin(x, z + 4, owl ? "C" : "z");
+      }
+    }
+    if (act > 0.1) {
+      mote(0, z, 7, 16, ch ? "y" : "l");
+      if (id === 27)
+        for (let m = -2; m <= 2; m++) diamond("C", m * 6, -2, 4, 1 + hit);
+    }
+  }
+  function steed() {
+    let wing = id === 82,
+      z = Y - 11 - round(hit * (wing ? 7 : 4)),
+      x = side ? 7 : 0,
+      b = z - 8,
+      sw = round(sin(beat * 2) * 2),
+      mane = wing ? "C" : "V",
+      glow = wing ? "l" : "P";
+    for (let j of both)
+      for (let n of both) {
+        const a = j * (side ? 6 : 4) + n * 2 * v * j,
+          h = z + 10 - (n === 1 ? 0 : 2) - max(0, n * j * v) * 3;
+        outline(n < 0 ? "L" : "U", j * 4, z, a, h, 3);
+        R("g", a - 1, h - 1, 3, 2);
+      }
+    function maneTail() {
+      for (let j = 0; j < 3; j++)
+        outline(
+          j === 1 ? glow : mane,
+          side ? -6 : 0,
+          z - 3 + j,
+          side ? -14 + sw : 4 + sw,
+          z + 5 + j,
+          2,
+        );
+    }
+    if (!back) maneTail();
+    oval(0, z, side ? 9 : 7, 6, "L", "w");
+    outline("U", x, z, x, b, 7);
+    if (wing) attach(0, z - Y + 11, () => plumage(82));
+    else if (hit > 0.08)
+      for (let j = 0; j < 4; j++) arc(0, z, 18 + j, "PglE"[j], -1, 0.8);
+    for (let j of both) spike(x + 4 * j, b - 5, j * 2, 5, "U", "P");
+    for (let j = 0; j < 4; j++)
+      oval(x - (side ? 5 : 4) + sw, b - 2 + j * 3, 4, 4, mane, glow);
+    oval(x, b, 7, 7, "U", "w");
+    for (let j = -1; j <= 1; j++)
+      L(mane, x + j * 2, b - 6, x + j * 2 - 4 + sw, b - 3, 3);
+    if (!wing) spike(x + F, b - 5, F * 2, 9, "Y", "z");
+    if (back) {
+      maneTail();
+      return;
+    }
+    oval(x + F, b + 4, 4, 3, "L", "U");
+    R("A", x + F - 1, b + 4, 3);
+    pupils(x + F, b, 3, wing ? "c" : "V");
+    pin(x + F, b - 4, wing ? "C" : "q");
+    if (act > 0.08) mote(x, b, 8, 16, wing ? "l" : "z");
+  }
+  function wildActor() {
+    if ([15, 19, 83, 84, 85, 97, 98, 99].includes(id)) companion();
+    else if ([27, 58, 86].includes(id)) bird();
+    else if ([47, 82].includes(id)) steed();
+    else if ([12, 55, 90].includes(id)) sentinel();
+    else if ([50, 52, 88, 92, 93, 95].includes(id)) arthropod();
+    else if ([53, 87, 89, 94].includes(id)) marine();
+    else elemental();
+  }
+  // Machine, mummy and stone guardian share a pivot but different joints and attacks.
+  function sentinel() {
+    const bot = id === 12,
+      rock = id === 90,
+      x = F,
+      b = Y - 20 - round(2 * act),
+      z = Y - 9;
+    const c = bot ? "A" : rock ? "N" : "L",
+      h = bot ? "U" : rock ? "A" : "i",
+      gemColor = bot ? "E" : rock ? "r" : "g";
+    if (rock) plumage(id);
+    feet(0, 0, 4, c, h);
+    box(-6, z - 5, 13, 11, c, h);
+    box(-4, z - 4, 9, 6, h, rock ? "L" : "w");
+    for (let j of both) {
+      const u = j * (8 + round(hit * 4)) + round(side ? v * j * 3 : 0),
+        end = z + 2 + j * v * 3 - 9 * act;
+      outline(c, j * 5, z - 3, u, end, 4);
+      box(u - 2, end - 2, 5, 4, h, rock ? "L" : "w");
+      if (!bot && !rock) {
+        const points = [
+          [u, end],
+          [u + j * 4, end - 2],
+          [u + j * (5 + 7 * act), end + 2 * sin(beat * 4)],
+          [u + j * (5 + 12 * act), end - 6 * act],
+        ];
+        path("A", points, 3);
+        path("i", points, 2);
+      }
+    }
+    if (!back) gem(F, z - 1, gemColor);
+    if (bot) {
+      outline("L", x, b - 5, x + v, b - 10, 1);
+      oval(x + v, b - 10, 2, 2, "r", "y");
+      box(x - 10, b - 2, 21, 6, "c", "l");
+      box(x - 8, b - 6, 17, 12, "L", "w");
+      box(x - 7 + F, b - 3, 14, 6, "I", "A");
+      if (!back)
+        for (let j of side ? [1] : both)
+          R("E", x + F + 3 * j - 1, b - (shut ? 0 : 2), 2, shut ? 1 : 4);
+      else for (let j = -3; j < 4; j += 3) R("L", j, b - 1, 1, 4);
+      if (hit > 0.1) {
+        const a = side ? 1 : -1;
+        L("C", x, z, x + a * 29 * hit, z - 3, 4);
+        L("w", x, z, x + a * 29 * hit, z - 3, 2);
+        star(x + a * 29 * hit, z - 3, 3);
+      }
+    } else if (rock) {
+      for (let j of both) {
+        spike(x + j * 6, b - 4, j * 5, 8, "A", "L");
+        spike(x + j * 8, b, j * 5, 3, "A", "L");
+      }
+      oval(x, b, 9, 8, "N", "A");
+      if (!back) {
+        oval(x + F, b + 3, 6, 3, "N", "L");
+        R("k", x + F - 4, b + 3, 9, 2 + hit * 2);
+        for (let j of both) R("w", x + F + 3 * j, b + 3, 1, 2);
+        pupils(x + F, b - 1, 4, "r", true);
+        gem(x + F, b - 5, "R");
+      }
+      if (act > 0.1) sparkRing(F, b + 5, 22 * act, "Z");
+    } else {
+      oval(x, b, 8, 8, "L", "i");
+      for (let a = -4; a <= 5; a += 3) L("L", x - 6, b + a, x + 6, b + a - 2);
+      if (!back) {
+        box(x - 6 + F, b - 2, 12, 4, "N");
+        pupils(x + F, b, 3, "g");
+        L("s", x + F - 6, b - 2, x + F + 3, b + 3, 2);
+      }
+      if (act > 0.1) mote(x, b, 7, 18, "y");
+    }
+  }
+  function arthropod() {
+    const spider = id === 50,
+      bee = id === 52,
+      crab = id === 88,
+      beetle = id === 92,
+      lady = id === 93,
+      eye = id === 95;
+    const hover = bee || eye || lady,
+      z =
+        Y -
+        (hover ? 13 : 8) +
+        round(hover ? 2 * sin(beat * 2) : 0) -
+        round(hit * 3);
+    const c = spider
+        ? "N"
+        : bee
+          ? "g"
+          : crab
+            ? "r"
+            : beetle
+              ? "I"
+              : lady
+                ? "R"
+                : "V",
+      lit = spider
+        ? "V"
+        : bee
+          ? "y"
+          : crab
+            ? "h"
+            : beetle
+              ? "A"
+              : lady
+                ? "h"
+                : "Z";
+    if (eye) {
+      for (let j of both)
+        mirror(j, () => {
+          let u = z + round(4 * sin(beat * 3));
+          let a = [
+            [6, z],
+            [12, u - 5],
+            [16, u - 4],
+            [14, u + 3],
+            [11, u + 1],
+            [9, u + 5],
+            [6, z],
+          ];
+          P("V", a);
+          path("k", a, 2);
+          R("Z", 12, u - 3, 3);
+        });
+      oval(0, z, 9, 10, c, lit);
+      if (!back) {
+        const a = F + round(2 * cos(beat)),
+          h = shut ? 1 : 7;
+        D("w", F, z, 7, h);
+        D("R", a, z, 5, min(6, h));
+        D("k", a, z, 2, min(5, h));
+        if (!shut) R("w", a - 2, z - 4, 3, 3);
+        if (hit > 0.05) {
+          sparkRing(a, z, 18 * hit, "P");
+          star(a, z, round(hit * 6), "y");
+        }
+      }
+      return;
+    }
+    for (let j of both)
+      mirror(j, () => {
+        if (bee || (lady && act > 0.2)) {
+          const lift = round(4 * sin(beat * 6));
+          oval(7, z - 6 - lift, 5, 6, "C", "l");
+          L("w", 5, z - 4, 9, z - 9 - lift);
+        } else
+          for (let n = 0; n < (spider ? 4 : 3); n++) {
+            let a = 7 + n * 2,
+              h = z + 3 - n * 2 + round(sin(beat * 2 + n * PI) * j * 2);
+            let pts = [
+              [4, z + 2],
+              [a, h],
+              [a + 2, h + 4],
+            ];
+            path("k", pts, 3);
+            path(lit, pts, 1);
+          }
+        if (crab) {
+          let dx = 13 - round(hit * 6),
+            b = z - 6 - act * 4;
+          outline("R", 6, z, dx, b, 3);
+          oval(dx, b, 4, 4, "R", "h");
+          spike(dx - 2, b - 2, -1 + hit * 3, 4, "r", "X");
+          spike(dx + 2, b - 2, 1 - hit * 3, 5, "r", "X");
+        }
+      });
+    if (bee) {
+      outline("N", -3, z, side ? -13 : 0, side ? z + 3 : z + 10, 2);
+      if (side) {
+        oval(-4, z, 8, 6, "Y", "g");
+        for (let j = -9; j <= -2; j += 4) R("N", j, z - 4, 2, 9);
+      } else {
+        oval(0, z + 3, 6, 7, "o", "g");
+        R("N", -5, z + 3, 11, 2);
+        R("N", -4, z + 7, 9, 2);
+      }
+    } else
+      oval(side ? -3 : 0, z - 2, lady ? 9 : 8, crab ? 4 : lady ? 8 : 7, c, lit);
+    if (lady) {
+      L("k", 0, z - 8, 0, z + 3);
+      for (let j of both)
+        for (let n = 0; n < 3; n++)
+          D("k", j * (n % 2 ? 6 : 4), z - 6 + 3 * n, 1);
+      D("k", 0, z - 7, 1);
+      R("i", -3, z - 8, 2);
+    }
+    if (spider) diamond("P", side ? -4 : 0, z - 6, 3, 3);
+    if (beetle) {
+      R("L", -5, z - 7, 4);
+      L("A", -4, z - 6, -4, z + 2);
+    }
+    const x = side ? 5 : 0,
+      b = z + (crab ? -1 : bee ? -3 : lady ? 4 : 2);
+    if (!back) {
+      if (bee || lady)
+        for (let j of both)
+          outline("N", x + j * 2, b - 4, x + j * 6, b - 10 + sin(beat) * 2, 1);
+      oval(
+        x,
+        b,
+        crab ? 9 : lady ? 6 : 7,
+        crab || lady ? 5 : 6,
+        lady ? "I" : crab ? "R" : bee ? "Y" : "k",
+        lady ? "N" : bee ? "g" : crab ? "h" : "N",
+      );
+      if (beetle) {
+        outline("I", x, b - 4, x + F * 3, b - 14, 3);
+        for (let j of both)
+          outline("A", x + F * 3, b - 14, x + F * 3 + j * 3, b - 17, 2);
+        L("U", x - 1, b - 5, x + F * 3 - 1, b - 14);
+      }
+      if (crab) for (let j of both) oval(x + j * 4, b - 4, 3, 3, "U", "w");
+      pupils(
+        x,
+        b - (crab ? 4 : 0),
+        crab ? 4 : 3,
+        spider ? "P" : beetle ? "T" : "c",
+        beetle,
+      );
+      if (spider || beetle)
+        for (let j of both) diamond("i", x + 2 * j, b + 3, 1, 2);
+      if (bee || lady) {
+        R("H", x - 1, b + 2, 3);
+        if (!shut)
+          for (let j of side ? [1] : both) R("w", x + 3 * j - 1, b - 2, 2, 2);
+      }
+    }
+    if (act > 0.1) {
+      if (spider) {
+        for (let j = 0; j < 8; j++)
+          L(
+            "l",
+            0,
+            z,
+            18 * act * cos((j * PI) / 4),
+            z + 10 * act * sin((j * PI) / 4),
+          );
+        sparkRing(0, z, 16 * act, "w");
+      } else if (bee) diamond("Y", x, b + 8, 3, 4);
+      else if (crab) for (let j of both) arc(0, b, 15, "y", j);
+      else mote(0, z, 7, 16, lady ? "z" : "C");
+    }
+  }
+  function marine() {
+    const fish = id === 87,
+      jelly = id === 94,
+      turtle = id === 89;
+    const sw = round(2 * sin(beat * 2)),
+      z = Y - (turtle ? 8 : 13) + (turtle ? 0 : sw) - round(hit * 3),
+      x = F;
+    if (turtle) {
+      feet(0, 0, 6, "G", "T");
+      oval(-F, z, 10, 8, "G", "e");
+      for (let j = -1; j < 2; j++)
+        diamond("G", -F + j * 5, z - 3 + (j ? 1 : 0), 3, 4);
+      R("Y", -F - 8, z + 4, 17, 2);
+      L("T", -F - 6, z - 5, -F - 2, z - 7);
+      R("E", -F - 4, z - 6, 3);
+      if (!back) {
+        const a = x + (side ? 6 : 0),
+          b = z + 1 - hit * 3;
+        oval(a, b + 1, 6 - round(hit * 3), 5 - round(hit * 3), "e", "T");
+        if (hit < 0.5) {
+          D("i", a + F, b + 2, 4, 2);
+          pupils(a + F, b, 3, "G");
+          R("G", a + F - 1, b + 2, 3);
+        }
+      }
+      if (act > 0.1) {
+        sparkRing(0, z, 17 * act, "E");
+        gem(0, z - 3, "z");
+      }
+      return;
+    }
+    if (fish) {
+      for (let j of side ? [-1] : both)
+        mirror(j, () => {
+          const a = [
+            [4, z],
+            [13 + sw, z - 6],
+            [11 + sw, z],
+            [13 + sw, z + 5],
+            [4, z],
+          ];
+          P("o", a);
+          path("k", a, 2);
+          L("X", 7, z, 11 + sw, z - 3, 2);
+        });
+      spike(-2, z - 5, -4, 4, "o", "g");
+      oval(0, z, 9, 7, "c", "C");
+      D("l", x, z + 3, 6, 3);
+      for (let j of both) diamond("w", j * 5, z - 3, 1, 2);
+      if (!back) {
+        pupils(x, z, 4, "B");
+        R("h", x + (side ? 6 : 0) - 1, z + 2, 3, 2);
+      }
+      if (act > 0.1)
+        for (let k = 0; k < 6; k++) {
+          let a = (ph * 2 + k / 6) % 1;
+          oval(12 * sin(3 * k) + a * 7, z - a * 16, 2, 2, "C", "w");
+        }
+      return;
+    }
+    const base = jelly ? "V" : "v",
+      lit = jelly ? "C" : "R",
+      shine = jelly ? "l" : "h";
+    for (let j = -3; j <= 3; j++) {
+      let a = round(2 * sin(beat * 3 + j * 2)),
+        b = z + 9 + round(2 * cos(beat * 2 + j));
+      let bends = [
+        [2 * j, z + 2],
+        [j * 3 + a, z + 6],
+        [j * 3 - a, b],
+        [4 * j, b - 2],
+      ];
+      path("k", bends, 4);
+      path(j % 2 === 0 ? lit : base, bends, 2);
+      R(shine, 4 * j, b - 3, 2);
+    }
+    oval(0, z - 1, 9 + (jelly ? sw : 0), 8, base, lit);
+    D(shine, -3, z - 6, 3, 1);
+    if (jelly) {
+      R("E", -8, z + 2, 17, 2);
+      for (let j = -2; j <= 2; j++) diamond("l", j * 4, z + 2, 2, 2);
+      star(3, z - 5, 2);
+    }
+    if (!back) {
+      pupils(x, z - 1, 4, jelly ? "V" : "B");
+      if (!jelly) {
+        oval(x + F, z + 2, 3, 3, "q", "P");
+        D("v", x + F, z + 2, 1);
+      }
+    }
+    if (act > 0.08) {
+      if (jelly) {
+        sparkRing(0, z, 16 * act, "E");
+        mote(0, z, 7, 15, "l");
+      } else
+        for (let j = 0; j < 7; j++) {
+          let u = (ph * 2 + j / 7) % 1;
+          D(
+            j % 2 ? "N" : "I",
+            (side ? 1 : -1) * (6 + 15 * u),
+            z + 3 + sin(j * 2) * u * 9,
+            round(act * (4 - u * 2)),
+          );
+        }
+    }
+  }
+  function elemental() {
+    const frog = id === 28,
+      fire = id === 54,
+      cactus = id === 56,
+      snow = id === 57,
+      root = id === 91,
+      dino = id === 96;
+    let a = F,
+      z = Y - (frog ? 8 : dino ? 15 : 11) - round(hit * (frog ? 12 : 3)),
+      sw = round(sin(beat * 2) * 2);
+    if (fire) {
+      z += sw;
+      for (let j of [-1, 1, 0]) {
+        const x = j * 5,
+          b = z - 13 + abs(j) * 7 + sw * j,
+          s = sin(beat * 3 + j) * 3;
+        const pts = [
+          [x - 5, z + 3],
+          [x + s - 2, b + 6],
+          [x + s + 1, b],
+          [x + 3, b + 8],
+          [x + 5, z + 2],
+        ];
+        P("R", pts);
+        path("k", pts);
+        L("O", x, z, x + s, b + 4, 3);
+      }
+      oval(0, z + 3, 9, 7, "R", "O");
+      D("g", 0, z + 4, 6, 4);
+      diamond("z", -2, z + 2, 3, 5);
+      pupils(a, z + 3, 3, "v", true);
+      for (let j = 0; j < 5; j++) {
+        let u = (t * 1.5 + j * 0.2) % 1;
+        diamond("Y", 7 * sin(j * 8 + u), z - 9 - 10 * u, 1, 2);
+      }
+      if (act > 0.1) for (let j of both) arc(0, z, 15, "Y", j, t * 4);
+      return;
+    }
+    if (dino) {
+      const tail = [
+        [0, z + 6],
+        [-10, z + 9],
+        [-15, z + 4 + sw],
+        [-13, z + 12],
+        [-5, z + 14],
+        [0, z + 11],
+      ];
+      P("e", tail);
+      path("k", tail, 2);
+      feet(0, 0, 5, "G", "T");
+      oval(0, z + 7, 7, 7, "G", "e");
+      if (!back) D("i", F, z + 8, 4, 5);
+      for (let j of both) {
+        spike(j * 3 + a, z - 6, j * 2, 5, "R", "o");
+        oval(6 * j + a, z + 6 - v * 2 * j, 2, 3, "G", "T");
+      }
+      oval(a, z, 9, 8, "e", "T");
+      if (!back) {
+        oval(a + F, z + 3, 7, 4, "G", "e");
+        R("k", a + F - 5, z + 3, 11, 1 + hit * 3);
+        for (let j of both) {
+          R("w", a + F + j * 3, z + 3, 1, 2);
+          R("G", a + F + j * 2, z + 1);
+        }
+        pupils(a + F, z - 2, 4, "Y", true);
+        if (hit > 0.1)
+          for (let j = 0; j < 5; j++)
+            oval(
+              a + F + (side ? 1 : -1) * (7 + j * 4) * hit,
+              z + 3 + sin(beat * 6 + j) * 2,
+              3,
+              3,
+              "O",
+              "y",
+            );
+      } else for (let j = -1; j < 3; j++) diamond("o", 0, z + 4 * j, 2, 3);
+      return;
+    }
+    if (frog) {
+      for (let j of both) {
+        oval(j * 7, z + 4 + v * j, 4, 3, "G", "e");
+        oval(j * 5, z - 4, 4, 4, "G", "T");
+      }
+      oval(0, z + 1, 8, 6, "G", "T");
+      D("i", 0, z + 4, 5, 2);
+      if (!back) {
+        for (let j of side ? [1] : both) D("w", 5 * j, z - 4, 3);
+        pupils(0, z - 4, 5, "G");
+        path("k", [
+          [-4 + a, z],
+          [-2 + a, z + 2],
+          [a + 2, z + 2],
+          [a + 4, z],
+        ]);
+      }
+      if (act > 0.1) mote(0, z + 5, 8, 15, "E");
+      return;
+    }
+    if (snow) {
+      for (let j of both)
+        outline("b", j * 5, z + 4, 12 * j, z - 2 + sw * j - 5 * act, 2);
+      oval(0, Y - 7, 8, 7, "L", "w");
+      if (!back) for (let j = 0; j < 2; j++) R("B", F - 1, Y - 6 + j * 3, 2, 2);
+      box(-6, z - 1, 13, 3, "v", "r");
+      box(-6 + sw, z + 1, 3, 6, "r", "h");
+      oval(0, z - 7, 7, 7, "U", "w");
+      box(-6, z - 16, 12, 4, "c", "C");
+      box(-8, z - 13, 16, 2, "B", "c");
+      star(-3, z - 14, 2);
+      if (!back) {
+        pupils(a, z - 7, 3, "B");
+        L("o", a, z - 5, a + 3, z - 5, 2);
+      }
+      if (act > 0.1) {
+        mote(0, z - 4, 8, 18, "l");
+        oval(12, z - 2 - 12 * hit, 3, 3, "U", "w");
+      }
+      return;
+    }
+    feet(0, 0, 3, root ? "m" : "G", root ? "X" : "T");
+    if (cactus) {
+      for (let j of both) {
+        let pts = [
+          [j * 4, z + 4],
+          [j * 10, z + 2],
+          [j * 10, z - 4 + sw * j - 4 * act],
+        ];
+        path("k", pts, 6);
+        path("e", pts, 4);
+        R("T", j * 10 - 1, pts[2][1] - 1, 2);
+      }
+      oval(0, z, 7, 10, "G", "e");
+      for (let j of [-4, 0, 4]) L("T", j, z - 7, j, z + 6);
+      for (let j of both)
+        for (let n = 0; n < 3; n++) R("y", j * 5, z + 4 - n * 4, 2);
+      for (let j = 0; j < 5; j++)
+        D("q", 3 + 3 * sin(j * 1.26), z - 10 + 3 * cos(j * 1.26), 2);
+      star(3, z - 10, 2);
+    } else {
+      for (let j of both) {
+        outline("m", j * 4, z + 2, j * 10, z + sin(beat * 3) * j * 4, 2);
+        oval(j * 6 + sw, z - 10, 6, 3, "G", "e");
+        L("T", 0, z - 7, 10 * j + sw, z - 11);
+      }
+      oval(sw, z - 13, 3, 6, "G", "T");
+      oval(0, z, 7, 8, "m", "X");
+      R("i", -4, z - 5, 6);
+    }
+    if (!back) {
+      pupils(a, z - 1, 3, root ? "a" : "G");
+      D("b", a, z + 2, 1, 1 + 2 * hit);
+    }
+    if (act > 0.1) {
+      mote(0, z, 8, 18, root ? "z" : "P");
+      if (root)
+        for (let j of both) {
+          const b = z - 5 - j * sw;
+          D("Z", j * 13, b, 2);
+          R("Z", j * 13 + 1, b - 6, 1, 7);
+          R("P", j * 13 + 1, b - 6, 3, 2);
+        }
+    }
+  }
+  const originals = (() => {
+    const ink = ["#261b54", "#10162f", "#1b193e"];
+    const hair = [
+      [
+        ["#574699", "#988edc", "#d4dbff", "#fffcff"],
+        ["#4553ac", "#698afb", "#94eaff", "#f4fcff"],
+        ["#604194", "#9b71d4", "#e2b8ff", "#fff2fd"],
+      ],
+      [
+        ["#141e3a", "#273a68", "#45669a", "#94c8e7"],
+        ["#795637", "#ba8960", "#f0d4a1", "#fffdef"],
+        ["#202451", "#455589", "#8498ca", "#e4eef9"],
+      ],
+      [
+        ["#38477c", "#758cc0", "#c3dcfc", "#ffffff"],
+        ["#365698", "#479ddd", "#8eeaff", "#e6ffff"],
+        ["#514583", "#8e76bb", "#d7b6f5", "#fff2fd"],
+      ],
+    ];
+    const cloth = [
+      [
+        "#44338a #7065dc #c4ecff",
+        "#7146b4 #b791ff #fff9ff",
+        "#554498 #9784ec #fffaff",
+      ],
+      [
+        "#192953 #265daa #93bdde",
+        "#223160 #294d9b #729de6",
+        "#161d47 #314680 #b4d0ef",
+      ],
+      [
+        "#354478 #709ad2 #e0f5ff",
+        "#3368b0 #6bd9ff #f8ffff",
+        "#21295c #395296 #ecf5ff",
+      ],
+    ].map((row) => row.map((s) => s.split(" ")));
+    let A,
+      B,
+      C,
+      t,
+      theme,
+      id,
+      side,
+      back,
+      walk,
+      cast,
+      step,
+      beat,
+      shut,
+      ph,
+      act,
+      hit,
+      v,
+      lift,
+      F,
+      Y,
+      hero,
+      girl,
+      monk;
+    function setup(m, i, sec, mode, d) {
+      theme = m;
+      id = i;
+      t = sec;
+      side = d === "left" || d === "right";
+      back = d === "back";
+      walk = mode === "walk";
+      cast = mode === "cast";
+
+      hero = i === 0;
+      girl = i === 1;
+      monk = i === 2;
+      p.k = ink[m];
+      p.s = "#ffe2c0";
+      if (i < 3) {
+        [A, B, C] = cloth[m][i];
+        [p[1], p[2], p[3], p[4]] = hair[m][i];
+      }
+      beat = t * 3.08;
+      step = t * tau * ([1.66, 1.3, 1.32, 1.72, 1.44, 1.18][i] + 0);
+      v = walk ? sin(step) : 0;
+      ph = cast ? (t % 2.4) / 2.4 : 0;
+      act = pulse(ph, 0.02, 0.9);
+      hit = pulse(ph, 0.29, 0.68);
+      lift = walk ? -round(abs(v) * 1.65) : sin(beat) > 0.61 ? -1 : 0;
+      Y =
+        lift +
+        (hero && cast
+          ? round(2 * pulse(ph, 0.08, 0.33) - 2 * pulse(ph, 0.32, 0.54))
+          : 0);
+      shut = (t + i * 0.71 + 0.33) % 3.42 < 0.13;
+      F = side ? 2 : 0;
+    }
+
+    function paint(g, i, x, b, time, mode, dir) {
+      G = g;
+      setup(2, i, time, mode, dir);
+      g.save();
+      g.translate(round(x), round(b));
+      if (dir === "left") g.scale(-1, 1);
+      if (i < 3) person();
+      else if (i === 3) slime();
+      else if (i === 4) serpent();
+      else dragon();
+      g.restore();
+    }
+    function mirror(j, cb) {
+      G.save();
+      G.scale(j, 1);
+      cb();
+      G.restore();
+    }
+    function pin(x, b, c = "r") {
+      diamond("j", x, b, 2, 2);
+      diamond("g", x, b, 1, 2);
+      R(c, x, b, 1, 2);
+      R("w", x - 1, b - 1);
+    }
+    function oval(x, b, w, h, col, bright) {
+      D("k", x, b, w, h);
+      D(col, x, b, w - 1, h - 1);
+      if (bright) D(bright, x - 1, b - 1, w - 2, h - 2);
+    }
+    function box(x, b, w, h, col, hl) {
+      R("k", x - 1, b - 1, w + 2, h + 2);
+      R(col, x, b, w, h);
+      if (hl) {
+        R(hl, x, b, w);
+        R(hl, x, b, 1, h);
+      }
+    }
+    function mitt(x, b, far = false) {
+      D("k", x, b, 2);
+      R(far ? "m" : "f", x - 1, b - 1, 3, 3);
+      R("s", x - 1, b - 1, 3, 2);
+      R("i", x - 1, b - 1, 2);
+    }
+    function boots(j) {
+      const z = -round(max(0, side ? (walk ? -j * cos(step) : 0) : j * v) * 3);
+      const x = side ? round(j * v * 4) : j * 3;
+      R("k", x - 2, z - 7, 5, 7);
+      R(A, x - 1, z - 7, 3, 5);
+      R("k", x - 2, z - 3, side ? 6 : 5, 3);
+      R(hero ? "b" : "A", x - 1, z - 4, 3, 3);
+      R("g", x - 1, z - 4, 3);
+      R(hero ? "m" : B, x - 1, z - 2, side ? 4 : 3);
+      R("X", x - 1, z - 2);
+    }
+    const bangs = [
+      [
+        "......kk..kk...",
+        "...kkk44kk3k...",
+        "..k444433333kk.",
+        ".k344433433333k",
+        "k3433323433223k",
+        "k3333233323322k",
+        "k2322332123321k",
+        "k2213321..1322k",
+        ".11231.....122k",
+        ".1.11.......11.",
+      ],
+      [
+        "..kk...kk...kk.",
+        "..k3kkk32kkk2k.",
+        "kk23333433322k.",
+        "k2343332222233k",
+        ".k322232322122k",
+        "k2321332211211k",
+        "k32112321..112k",
+        "k21..121....12k",
+        ".1...11......1.",
+      ],
+      [
+        "....kk...kk....",
+        "..kk34kkk43kk..",
+        ".k33444433323k.",
+        "k3443332344333k",
+        "k3333233323332k",
+        "k2322333221223k",
+        "k22132221.1232k",
+        "k2112211...122k",
+        "k1.121......12k",
+        ".1.11........1.",
+      ],
+    ];
+    const fringe = [
+      [
+        "k2333333343322k",
+        "k3344433433333k",
+        "k3333333323322k",
+        "k2323323223332k",
+        "k23221121.1322k",
+        "k21..112...112k",
+        "k2....1......1k",
+      ],
+      [
+        "k3444344333322k",
+        "k3333333233333k",
+        "k3233332233322k",
+        "k2323321212322k",
+        "k22121..1..122k",
+        "k21.1.......12k",
+        "k1...........1k",
+      ],
+      [
+        "k3334443334432k",
+        "k3433333333333k",
+        "k3333233323322k",
+        "k2323332213322k",
+        "k22113221.1232k",
+        "k21..121...122k",
+        "k1....1.....12k",
+      ],
+    ];
+    function locks(H, foreground) {
+      const sw = round(sin(beat * 1.26) * (walk ? 1.35 : 0.65));
+      for (let j of both) {
+        if ((side && j > 0) || (foreground && side)) continue;
+        const x = j * (side ? 5 : monk ? 6 : 7);
+        let end = girl ? Y - 6 : Y - 13;
+        if (foreground) end = Y - (girl ? 12 : 13);
+        let tip = x + sw - (side ? (walk ? 6 : 3) : 0);
+        if (!side) tip = min(monk ? 6 : 7, max(monk ? -6 : -7, tip));
+        if (!foreground) {
+          L("k", x, H - 1, tip, end, 5);
+          L("1", x, H - 1, tip, end, 3);
+          L("2", x - 1, H, tip - 1, end - 1);
+          L("3", x, H + 1, tip, end - 2);
+          {
+          }
+        } else {
+          L("1", x, H, x - j, end, 3);
+          L("3", x - j, H, x - j, end - 1);
+          R("4", x - j, H + 2, 1, 2);
+          {
+          }
+          R("2", x - j, end - 1, 1, 2);
+        }
+      }
+    }
+    function crown(H) {
+      if (hero) {
+        {
+          let x = side ? -5 : -6;
+          R("k", x - 1, H - 1, 3, 2);
+          R("g", x - 1, H - 1, 3);
+          if (!back) {
+            R("3", 2, H - 3, 1, 3);
+            R("2", 2, H);
+            L("2", -4, H - 1, -7, H + 1);
+            R("4", -3, H - 4, 2);
+          }
+        }
+      } else if (girl) {
+        G.save();
+        G.translate(side ? 1 : 0, H);
+        {
+        }
+        {
+        }
+        {
+          art(
+            [
+              "......k......",
+              "..k..kyk..k..",
+              ".kykkywykkyk.",
+              "kgwygCCCgywgk",
+              "kyggClwlCggyk",
+              ".jgygCECgygj.",
+              "...jjgCgjj...",
+              ".....jgj.....",
+            ],
+            -6,
+            -9,
+          );
+          R("w", -4, -6, 2);
+          R("w", 0, -5);
+          for (let j of both) {
+            R("y", j * 7, -3, 1, 4);
+            D("k", j * 7, 1, 1);
+            R("l", j * 7, 1);
+          }
+        }
+        G.restore();
+      } else {
+        G.save();
+        G.translate(side ? 1 : 0, H);
+        {
+        }
+        {
+        }
+        {
+          art(
+            [
+              "....kkkkk....",
+              "..kkwwwwwkk..",
+              ".kwwwwwwwUUk.",
+              "kwUUgggggUUwk",
+              "kUgghlClhggUk",
+              "kg...gCg...gk",
+              "......g......",
+            ],
+            -6,
+            -8,
+          );
+          for (let j of both) {
+            R("y", j * 7, -3, 1, 6);
+            diamond("J", j * 7, 4, 1, 2);
+            R("C", j * 7, 4);
+          }
+        }
+        G.restore();
+      }
+    }
+    function top() {
+      const H = Y - (girl ? 22 : 21);
+
+      D("k", 0, H, 8, 7);
+      R("k", -7, H, 15, 6);
+      D("1", 0, H - 1, 7, 6);
+      D("3", -1, H - 2, 6, 4);
+      if (!back) {
+        let x = F;
+        D("f", x, H + 1, 6, 5);
+        R("s", x - 5, H - 1, 11, 6);
+        R("s", x - 4, H + 5, 9);
+        R("s", x - 2, H + 6, 5);
+        R("i", x - 2, H + 4, 4);
+        if (!side) {
+          art(hero ? bangs[theme] : fringe[theme], -7, H - (hero ? 7 : 5));
+          if (!hero) locks(H, true);
+        } else {
+          art(
+            hero ? bangs[theme].slice(0, 5) : fringe[theme].slice(0, 3),
+            -7,
+            H - (hero ? 7 : 5),
+          );
+          D("1", -3, H + 1, 4, 5);
+          D("2", -3, H - 1, 4, 5);
+          D("3", -3, H - 2, 4, 4);
+          L("1", 0, H - 2, 2, H + 1, 3);
+          L("3", 0, H - 4, 3, H, 2);
+          L("2", 3, H - 3, 7, H, 3);
+          L("3", 3, H - 4, 7, H - 1, 2);
+          D("f", -1, H + 2, 1, 2);
+          R("s", -2, H + 1, 2, 2);
+          R("4", -4, H - 4, 3);
+        }
+        const wink = shut || (monk && act > 0.46) || (girl && act > 0.5);
+        const e = H + 1;
+        const colors = hero ? ["c", "C"] : girl ? ["G", "T"] : ["V", "Z"];
+        for (let j of side ? [1] : both) {
+          const u = side ? 5 : j < 0 ? -4 : 2;
+          if (wink) {
+            R("d", u, e + 1, 3);
+            if (act > 0.35) R("d", u + j, e);
+          } else {
+            R("k", u, e, 3, 3);
+            R("k", u + (j < 0 ? -1 : 1), e, 3);
+            R(colors[0], u + (j < 0 ? 1 : 0), e + 1, 2, 2);
+            R("w", u, e);
+            {
+              R(colors[1], u + 1, e + 2);
+              R("k", u + (j < 0 ? 2 : 0), e + 1);
+            }
+            {
+            }
+          }
+          if (!hero) R("#ff9c8b", u + (j < 0 ? -1 : 1), H + 4, 2);
+        }
+        if (!side) {
+          R(hero ? "d" : "#ad4b56", -1, H + 5, 2);
+          if (act > 0.62 && hero) R("v", 0, H + 6);
+        }
+      } else {
+        if (!hero) {
+          for (let i = -2; i <= 2; i++) {
+            const x = i * 3,
+              end =
+                Y -
+                (girl ? 6 : 11) +
+                floor(sin(beat + i)) -
+                (abs(i) === 2 ? 1 : 0);
+            const tip = x + round(sin(beat + i * 0.4) * (walk ? 1.6 : 0.75));
+            L("k", x, H, tip, end, 4);
+            L("2", x, H - 1, tip, end - 1, 3);
+            L("3", x - 1, H - 2, tip - 1, end - 3);
+            R("4", x - 1, H + 1, 2);
+          }
+        } else
+          for (let i = -2; i < 3; i++) {
+            let q = i * 3;
+            L("2", q, H, q - 1, H + 4 - abs(i % 2), 2);
+            R("1", q - 1, H + 5 - abs(i % 2));
+          }
+        R("4", -4, H - 4, 4);
+        R("4", 2, H - 3, 2);
+      }
+      crown(H);
+      if (back && !hero) {
+        for (let j of both) diamond(girl ? "C" : "U", j * 2, H + 4, 3, 2);
+        pin(0, H + 4, "C");
+      }
+    }
+
+    function mantle() {
+      const length = hero ? 15 : girl ? 12 : 13;
+      const [d, c, h] = hero
+        ? ["#7f1538", "#d52643", "#ff6546"]
+        : !hero && girl
+          ? ["1", "2", "3"]
+          : [A, B, C];
+      for (let i = 0; i < length; i++) {
+        const u = i / (length - 1),
+          z = Y - 17 + i;
+        const x = round(
+          (side ? -(walk ? 8 : 4) : 0) * u +
+            sin(beat * 1.4 - i * 0.27) *
+              u *
+              (walk ? 1.5 : hero && !side ? 0.42 : 0.7),
+        );
+        let w = round((side ? 4 : 5) + u * (side ? 1 : 3));
+        if (hero) w = round((side ? 4 : 5) + u * (side ? 1 : 5));
+        R("k", x - w, z, w * 2 + 1, 2);
+        R(d, x - w + 1, z, w * 2 - 1);
+        R(c, x - w + 2, z, w * 2 - 4);
+        R(h, x - w + 2, z, 2);
+        R(d, x + round(w * 0.4), z);
+        R(h, x - round(w * 0.32), z);
+        if (hero && i === length - 2) R("h", x - w + 1, z, w * 2 - 1);
+        if (!side && hero && i > 8) {
+          let k = round(cos(beat) * 0.8 * u);
+          R("r", x - w + 1, z, 2);
+          R("h", x - w + 1, z);
+          R(k > 0 ? "v" : "r", x + w - 2, z, 2);
+        }
+      }
+      if (back && hero) {
+        let x = side ? -3 : 0,
+          z = Y - 10;
+        diamond(d, x, z, 3, 4);
+        diamond("g", x, z, 2, 3);
+        diamond(c, x, z, 1, 2);
+        star(x, z, 1, "w");
+      }
+    }
+    function garb() {
+      const z = Y - 16;
+      if (!hero) {
+        for (let i = 0; i < 14; i++) {
+          const a = i / 13,
+            w = round((side ? 3 : 4) + a * a * (girl ? 5 : 3));
+          let x = round(
+            a *
+              (sin(beat * 1.55 - i * 0.33) * (walk ? 1.2 : 0.56) -
+                (side && walk ? 2 : 0)),
+          );
+          if (!side && !walk) x = 0;
+          const b = z + i,
+            u = round(a * (girl ? 4 : 3));
+          R("k", x - w, b, 2 * w + 1, 2);
+          R(A, x - w + 1, b, 2 * w - 1);
+          R(B, x - w + 2, b, 2 * w - 3);
+          R("U", x - u, b, u * 2 + 1);
+          R("w", x - u, b, u + 1);
+          for (let j of both) {
+            R(monk ? "g" : C, x + j * (u + 1), b);
+            if (i > 9 && girl) R("E", x + j * (w - 2), b);
+            if (i === 10) R("w", x + j * (u + 2), b, 1, 2);
+          }
+          if (i === 12) R(monk ? "g" : "w", x - w + 1, b, w * 2 - 1);
+        }
+        if (!back) {
+          R(A, -5, Y - 10, 11, 2);
+          R("g", -5, Y - 10, 11);
+          R(monk ? "C" : "y", F - 1, Y - 10, 3, 2);
+          if (girl && !side) {
+            {
+              for (let j of both) {
+                L("l", j * 2, Y - 7, j * 5, Y - 5);
+                R("C", j * 3, Y - 5);
+              }
+              R("E", -5, Y - 4, 11);
+              R("l", -2, Y - 5, 5);
+              R("w", -2, Y - 4, 5);
+            }
+          }
+          if (monk) {
+            R(C, -4, Y - 14, 9, 3);
+            L(A, -3, Y - 14, F, Y - 10);
+            L(A, 4, Y - 14, F, Y - 10);
+          }
+          pin(F, Y - 13, "e");
+        }
+      } else {
+        box(-5, z, 11, 12, A);
+        R(B, -4, z + 1, 8, 9);
+        for (let j of both) {
+          L("A", F, Y - 10, j * 4, Y - 13, 3);
+          L(C, F, Y - 11, j * 4, Y - 14, 2);
+          L("w", F, Y - 12, j * 4, Y - 14);
+          {
+          }
+          R(C, j * 4 - 1, Y - 7, 2, 2);
+        }
+        if (!back) {
+          R("U", -3, Y - 12, 7);
+          R("L", -2, Y - 11, 5);
+          R("w", -1, Y - 12, 2);
+          R("C", 0, Y - 13, 1, 3);
+        }
+        R("k", -4, Y - 9, 9, 2);
+        R("g", F - 1, Y - 9, 3, 2);
+        R("j", F, Y - 9);
+      }
+    }
+    function arm(j, x, z) {
+      const sx = side ? 0 : j * 5,
+        b = Y - 13;
+      L("k", sx, b, x, z, 5);
+      L(B, sx, b, x, z, 3);
+      L(C, sx - 1, b - 1, x - 1, z - 1);
+      const q = girl ? "w" : C;
+      oval(sx, b, 3, 2, A, q);
+      R(q, sx - 2, b - 1, 4);
+      R("w", sx - 2, b - 1, 2);
+      R("g", x - 1, z - 2, 3);
+      mitt(x, z);
+    }
+    function shield() {
+      const x = side ? -2 : 7,
+        z = Y - 10 + round(v);
+      G.save();
+      G.translate(x, z);
+      {
+        art(
+          [
+            ".kkkkk.",
+            "kUwwULk",
+            "kUcccAk",
+            "kLcgcAk",
+            "kLgygAk",
+            "kAcgcAk",
+            ".kAcAk.",
+            "..kUk..",
+            "...k...",
+          ],
+          -3,
+          -3,
+        );
+      }
+      G.restore();
+    }
+    function blade() {
+      const j = side || back ? 1 : -1,
+        swing =
+          min(1, max(0, (ph - 0.25) / 0.18)) -
+          min(1, max(0, (ph - 0.54) / 0.24));
+      const a = -1.34 - 0.81 * pulse(ph, 0.04, 0.5) + 1.89 * swing;
+      const u = cos(a),
+        v1 = sin(a),
+        len = 14 + (act > 0.23 ? 1 : 0);
+      const x = j * 8,
+        z = Y - 8 - round(4 * act) + round(v * 1.6);
+      const pt = (i, r = 0) => [
+        round(x + j * (i * u - r * v1)),
+        round(z + i * v1 + r * u),
+      ];
+      const c = "y";
+      arm(j, x, z);
+      L("k", ...pt(-2), ...pt(len), 3);
+      L("k", ...pt(2, -3), ...pt(2, 3), 3);
+      L("g", ...pt(2, -3), ...pt(2, 3), 2);
+      L("y", ...pt(2, -3), ...pt(2, 3));
+      L("k", ...pt(4), ...pt(len - 2), 4);
+      L("L", ...pt(4), ...pt(len - 1), 3);
+      L("l", ...pt(4, 1), ...pt(len - 1, 1));
+      L("w", ...pt(5), ...pt(len));
+      {
+      }
+      R("C", ...pt(2));
+      R("s", x - 1, z, 2);
+      if (hit > 0.01) {
+        for (let i = 0; i < 33 * hit; i++) {
+          let r = len + 1 + sin(i / 10) * 2,
+            q = a - i * 0.052;
+          R(i % 4 ? c : "w", x + j * cos(q) * r, z + sin(q) * r, 2, 2);
+          if (i % 3 === 0)
+            R("h", x + j * cos(q) * (r - 3), z + sin(q) * (r - 3), 2);
+          {
+          }
+        }
+        if (hit > 0.25) {
+          for (let i = 0; i < 3; i++)
+            star(x + j * (9 + i * 4), z + round(4 * hit) + (i % 2), 1, "y");
+        }
+        star(...pt(len), floor(4 * hit), c);
+        glitter(x, z, t, 8, len, c);
+      }
+    }
+
+    function grimoire() {
+      const j = side || back ? 1 : -1,
+        x = (side ? 10 : 8) * j,
+        z = Y - 12 - round(3 * act + sin(beat * 1.8));
+      G.save();
+      G.translate(x, z);
+      const spread = round(3 * act);
+      for (let sign of both)
+        mirror(sign, () => {
+          const w = 4 + spread;
+          P("k", [
+            [0, -2],
+            [w, -4],
+            [w, 3],
+            [0, 5],
+          ]);
+          R("J", 0, 0, w, 3);
+          R("g", 1, 2, w - 1);
+          L("L", 0, -1, w - 1, -2, 3);
+          L("w", 0, -2, w - 1, -3, 2);
+          R("U", 1, -1, w - 1);
+          R("V", 1, -1, w - 2);
+        });
+      R("j", 0, -1, 1, 4);
+      R("y", 0, 0);
+      R("r", 2, 3, 1, 2);
+      if (cast && act > 0.1) {
+        const u = sin(beat * 4);
+        P("w", [
+          [0, -1],
+          [round(6 * u), -2],
+          [round(6 * u), -5 - abs(cos(beat * 4)) * 2],
+          [0, -4],
+        ]);
+        star(0, -6 - round(act * 2), round(act * 3), "E");
+      } else if (sin(beat * 2) > 0.42) star(0, -5, 1, "y");
+      G.restore();
+    }
+    function blessing() {
+      if (act < 0.08) return;
+      const q = "E",
+        base = side ? 7 : 0;
+      {
+        const r = 14 + 3 * hit;
+        for (let k = 0; k < 42; k++) {
+          const a = (k / 42) * tau + t * 2,
+            x = base + r * cos(a),
+            z = Y - 5 - hit * (girl ? 14 : 8) + 4 * sin(a);
+          R(k % 2 ? "l" : monk ? "Z" : "C", x, z);
+          if (k % 7 === 0) star(x, z, round(act * 2), k % 2 ? "E" : "y");
+        }
+        if (monk) {
+          const b = Y - 29 - 7 * act;
+          diamond("V", base, b, 3, 5);
+          diamond("Z", base, b, 2, 4);
+          star(base, b, round(3 * act), "E");
+        } else
+          for (let j of both)
+            for (let i = 0; i < 3; i++) {
+              let a = (t * 0.85 + i * 0.33) % 1;
+              star(
+                base + j * (12 + 4 * sin(beat + a * 3)),
+                Y - 6 - 30 * a,
+                round((1 - a) * 2),
+                "y",
+              );
+            }
+      }
+      glitter(base, Y - 14, t * 0.84, 10, 16, q);
+    }
+    function person() {
+      if (!back || monk) mantle();
+      for (const j of both) boots(j);
+      garb();
+      if (!hero && !back) locks(Y - (girl ? 22 : 21), false);
+      if (!side)
+        for (const j of both) {
+          {
+          }
+          let x = j * 6,
+            z = Y - 9 + round(v * 2) * j;
+          if (girl && cast) {
+            x += round(2 * act * j);
+            z -= round(5 * act);
+          }
+          arm(j, x, z);
+        }
+      if (back && (hero || girl)) mantle();
+      top();
+      if (side)
+        arm(
+          -1,
+          round(v * 3) - 1 + (girl ? round(6 * act) : 0),
+          Y - 9 - (girl ? round(5 * act) : 0),
+        );
+      if (hero) {
+        if (!back) {
+          for (let j of side ? [-1] : both) {
+            let u = side ? -2 : j * 5;
+            R("k", u - 3, Y - 15, 7, 4);
+            R("A", u - 2, Y - 14, 5, 2);
+            R("U", u - 2, Y - 15, 5);
+            R("w", u - 2, Y - 15, 2);
+            R("g", u - 2, Y - 12, 4);
+          }
+          R("v", F - 3, Y - 15, 7, 2);
+          R("r", F - 2, Y - 15, 5);
+          R("y", F + 2, Y - 15, 2);
+          shield();
+        }
+        blade();
+      } else {
+        if (monk) {
+          grimoire();
+        }
+        if (cast) blessing();
+      }
+    }
+
+    const gels = [
+      ["#51348e", "#8056cc", "#b88bed", "#edb6ff", "#fff2fd"],
+      ["#132048", "#203d73", "#2e6eaf", "#6ca8e3", "#dff6ff"],
+      ["#18459b", "#1675d1", "#24b6ec", "#64f3f3", "#d4fffa"],
+    ];
+    function bubble(x, y, r) {
+      D("#2865c6", x, y, r + 1);
+      D("#68f6f5", x, y, r);
+      if (r > 1) D("#2798d7", x, y + 1, r - 1);
+      R("w", x - 1, y - r + 1, r);
+      R("E", x + 1, y);
+    }
+    function slime() {
+      const [lo, dark, mid, lit, top] = gels[theme];
+      const u = walk ? (t * 1.68) % 1 : cast ? (ph * 2) % 1 : (t * 0.68) % 1;
+      const jump =
+        walk || cast ? max(0, sin(min(1, max(0, (u - 0.145) / 0.68)) * PI)) : 0;
+      const squash =
+        walk || cast
+          ? max(0, cos((u - 0.06) * tau) * 1.9 - 0.95)
+          : 0.45 * sin(tau * u);
+      const y = -round(jump * (cast ? 9 : 6));
+      const h = 17 + round(2 * jump - 4 * squash),
+        w = 10 + round(3 * squash - 1.4 * jump);
+      const pivot = side ? round(1 + 2 * jump) : 0;
+      {
+      }
+      G.save();
+      {
+      }
+      for (let j = 0; j <= h; j++) {
+        const n = j / h;
+        let half = [
+          0.06, 0.16, 0.19, 0.26, 0.35, 0.46, 0.63, 0.75, 0.85, 0.95, 1, 1, 1,
+          0.98, 0.94, 0.86, 0.77, 0.65,
+        ];
+        const width = round(half[round(n * 17)] * w),
+          x = round(pivot * (1 - n)),
+          z = y - h + j;
+        R("k", x - width, z, 2 * width + 1);
+        if (j === 0 || j === h) continue;
+        const i = max(0, width - 1);
+        R(n > 0.84 ? lo : dark, x - i, z, i * 2 + 1);
+        if (i > 1 && n < 0.88) R(mid, x - i, z, i * 2 - 1);
+        if (n < 0.63 && i > 1) R(lit, x - i + 1, z, max(1, i * 1.6));
+        if (i >= 3 && n < 0.52) R(top, x - i + 1, z, max(1, i * 0.72));
+        if (n > 0.66 && n < 0.94 && width > 4) R(lit, x + width - 3, z, 2);
+      }
+      let z = y - round(h * 0.51);
+      {
+        R("w", -4, z - 2, 2, 2);
+        R(top, -6, z, 2);
+        R("w", 5, z, 2);
+        path("E", [
+          [-7, y - 4],
+          [-4, y - 3],
+          [0, y - 3],
+          [4, y - 4],
+          [7, y - 4],
+        ]);
+        const cx = round(sin(beat)),
+          k = z - 1 - round(sin(beat * 1.57));
+        diamond("#2154b6", cx, k, 3, 4);
+        diamond("#a3fff9", cx, k, 2, 3);
+        diamond("#3ca2e6", cx, k, 1, 2);
+        R("w", cx, k - 2, 1, 3);
+        R("w", cx - 1, k - 1);
+        if (sin(beat * 1.7) > 0.58) star(cx + 1, k - 2, 2, "w");
+        R("l", -7, y - 5);
+        R("l", 6, y - 7);
+      }
+      if (!back) {
+        const ex = side ? 5 : 0,
+          b = y - round(h * 0.32);
+        for (const j of side ? [1] : both) {
+          const x = side ? ex : 4 * j;
+          if (shut) {
+            R("k", x - 1, b, 3);
+            if (!shut) R("k", x, b - 1, 1, 2);
+          } else {
+            R("k", x - 1, b - 1, 3, 3);
+            R("w", x - 1, b - 1);
+            R("J", x, b + 1);
+          }
+          R("l", x + (j < 0 ? -2 : 0), b + 2, 2);
+        }
+        if (side) R("k", ex + 1, b + 2, 2);
+        else if (jump > 0.42) {
+          R("k", -1, b + 1, 3, 3);
+          R("q", -1, b + 3, 3);
+        } else {
+          R("k", -1, b + 2, 3);
+          {
+            R("k", -2, b + 1);
+            R("k", 2, b + 1);
+          }
+        }
+      }
+      G.restore();
+      if (walk || cast)
+        for (let j of both)
+          if (squash > 0.26) D(mid, j * (w + 1), -3 - round(squash * 4), 1);
+      if (cast) {
+        {
+        }
+        {
+        }
+        for (let n = 0; n < 6; n++) {
+          let q = (t * 0.8 + n * 0.33) % 1;
+          bubble(
+            (n % 2 ? -1 : 1) * (12 + 3 * sin(n + beat)),
+            y - 3 - 19 * q,
+            1 + (n % 2),
+          );
+        }
+      }
+    }
+    const scales = [
+      ["#462868", "#8252b9", "#c698f4", "#fff7ff", "#ffefac"],
+      ["#111c3d", "#273b61", "#486e99", "#cee2ff", "#c2d4e8"],
+      ["#0d324d", "#086970", "#13a99e", "#82fbda", "#b4f5cc"],
+    ];
+
+    function serpent() {
+      const [lo, dark, mid, lit, belly] = scales[theme];
+      const bite = pulse(ph, 0.36, 0.62),
+        coil = pulse(ph, 0.08, 0.48),
+        s = sin(beat * 1.32),
+        mov = walk ? 1 : 0;
+      const q = mov ? step : beat;
+      const x =
+        round(sin(beat * 0.82) * 1.7) + round(F * 1.5 + 8 * bite - 2 * coil);
+      const b = -14 + round(1.15 * s - 3 * coil + 5 * bite);
+      const points = [];
+      // Tail to neck. Radii taper into a curled tail.
+      for (let n = 0; n <= 44; n++) {
+        let u = n / 44,
+          a = PI * (2.2 * u - 0.3);
+        let a1 = 5.8 * cos(a) + 1.6 * sin(beat + n * 0.25) * (1 - u);
+        let z = -3 + 2 * sin(a) - u * 1.5;
+        if (mov) {
+          a1 = side ? u * 18 - 13 : 7 * cos(u * 6.5 + q);
+          z = -4 + (side ? 2 * sin(8 * u + q) : 2.5 * cos(u * 4));
+        }
+        points.push([round(a1), round(z), round(1 + 2 * min(1, u * 2.5))]);
+      }
+      let [xx, yy] = points.at(-1);
+      for (let n = 1; n <= 18; n++) {
+        const u = n / 18;
+        points.push([
+          round(
+            xx * (1 - u) +
+              x * u -
+              sin(u * PI) * (side ? 3 : 4) +
+              mov * sin(2 * step + u * 5),
+          ),
+          round(yy * (1 - u) + u * (b + 1)),
+          3,
+        ]);
+      }
+      for (let pass = 0; pass < 3; pass++)
+        for (let n = 0; n < points.length; n++) {
+          const [a, z, r] = points[n],
+            rad = r - pass;
+          if (rad < 0) continue;
+          D(
+            pass === 0 ? "k" : pass === 1 ? dark : mid,
+            a,
+            z - (pass === 2 ? 1 : 0),
+            rad,
+          );
+          if (pass === 2) {
+            if (n % 6 < 2) R(lit, a, z - 2, 2);
+            if (n % 9 === 0) {
+              R("E", a - 1, z - 1, 2);
+              R("e", a, z);
+            }
+            {
+            }
+            {
+            }
+            if (n >= 46 && !back) {
+              R(n % 5 === 0 ? "u" : belly, a + 1, z, 2);
+            }
+          }
+        }
+      for (let i of [6, 13, 18, 25, 32, 40]) {
+        let [u, z, r] = points[i];
+        if (z >= -5 && r > 1) {
+          R(lo, u - 1, z, 2);
+          R(lit, u - 1, z - 1, 2);
+          R("e", u, z + 1);
+        }
+      }
+      {
+        for (let j of both) {
+          let a = x + 6 * j;
+          L("k", x + j * 3, b + 1, a, b - 3, 3);
+          L("E", x + j * 3, b + 1, a, b - 3);
+          L("G", x + j * 4, b, a + j, b - 1);
+          R("y", a, b - 3);
+        }
+      }
+      const tongue = sin(beat * 2.6) > 0.54 || bite > 0.05;
+      if (!back && tongue) {
+        const u = x + (side ? 5 : 0),
+          z = b + 3,
+          len = 3 + round(2 * sin(t * 17));
+        if (side) {
+          R("r", u, z, len + 1);
+          R("r", u + len + 1, z - 1);
+          R("r", u + len + 1, z + 1);
+        } else {
+          R("r", u, z, 1, len + 1);
+          R("r", u - 1, z + len + 1);
+          R("r", u + 1, z + len + 1);
+        }
+      }
+      oval(x, b, 6, 4, lo, mid);
+      R(lit, x - 3, b - 3, 6);
+      R("w", x - 3, b - 3, 2);
+      {
+      }
+      {
+      }
+      {
+        for (let j = -1; j <= 1; j++)
+          diamond(j === 0 ? "E" : dark, x + 2 * j, b - 2, 1, 1);
+      }
+      if (back) {
+        D(mid, x, b + 1, 4, 2);
+        return;
+      }
+      R(belly, x - 4 + F, b + 2, 9);
+      R("i", x - 3 + F, b + 3, 6);
+      for (const j of side ? [1] : both) {
+        let a = x + (side ? 3 : 3 * j);
+        if (shut) R("k", a - 1, b, 3);
+        else {
+          L("k", a - j, b, a + j, b - 1, 3);
+          R("g", a - 1, b, 3);
+          R("y", a - j, b);
+          R("k", a, b, 1, 2);
+        }
+      }
+      if (!side) {
+        R("k", x - 1, b + 2, 2);
+        R("i", x - 2, b + 2, 1, 2);
+        R("i", x + 2, b + 2, 1, 2);
+      }
+      if (bite > 0.4) {
+        box(x - 3 + F, b + 1, 7, 3, "v");
+        R("w", x - 2 + F, b + 1, 1, 2);
+        R("w", x + 2 + F, b + 1, 1, 2);
+        R("P", x - 1 + F, b + 3, 3);
+        star(x + 5 + F, b + 3, 2);
+      }
+      if (cast && act > 0.15) {
+        for (let j = 0; j < 6; j++) {
+          let u = (t * 1.5 + j / 6) % 1;
+          diamond("G", x + round(sin(j * 5) * 11), -u * 23, 1, 2);
+          R("E", x + round(sin(j * 5) * 11), -u * 23);
+        }
+      }
+    }
+
+    const drakes = [
+      [
+        "#393272",
+        "#7361bb",
+        "#b2a2f8",
+        "#fbf7ff",
+        "#ffecab",
+        "#564ea9",
+        "#6fbeff",
+        "#ffc6ff",
+      ],
+      [
+        "#101833",
+        "#233768",
+        "#3265b2",
+        "#89c6f9",
+        "#ffbf4b",
+        "#131d45",
+        "#314780",
+        "#5076a4",
+      ],
+      [
+        "#16193f",
+        "#292965",
+        "#42449d",
+        "#91a2fa",
+        "#e0f4ff",
+        "#37338d",
+        "#697deb",
+        "#52dedf",
+      ],
+    ];
+    function dragon() {
+      const [lo, dark, mid, lit, gold, shade, mem, ray] = drakes[theme];
+      const beatW = t * (walk ? 9.1 : 3.13);
+      const flap = sin(beatW),
+        inhale = pulse(ph, 0.01, 0.43),
+        breath = pulse(ph, 0.32, 0.9);
+      const y = -round(walk ? 1.9 * abs(v) : 0.76 * sin(beat)),
+        sway = round(1.4 * sin(beat * 0.82));
+      const body = y - 13;
+      const hx = round(
+        (side ? 8 : 0) + (side ? 1 : -1) * (-inhale * 3 + breath * 2),
+      );
+      const hz = y - 24 - round(inhale * 5) + round(breath * 3);
+      function tail() {
+        let path = [],
+          sgn = back ? 1 : -1;
+        for (let n = 0; n <= 26; n++) {
+          const u = n / 26;
+          const x = sgn * round((side ? 3 : 0) + u * (side ? 21 : 21));
+          const z =
+            y -
+            8 +
+            round(
+              4 * sin(u * PI) + sin(beat * 1.7 + u * 6) * u * 3 - u ** 3 * 5,
+            );
+          path.push([x, z, round(4 - 3 * u)]);
+        }
+        for (let k = 0; k < 3; k++)
+          for (let [x, z, r] of path)
+            if (r >= k)
+              D(
+                k === 0 ? "k" : k === 1 ? lo : mid,
+                x,
+                z - (k === 2 ? 1 : 0),
+                r - k,
+              );
+        for (let j = 3; j < path.length; j += 4) {
+          const [x, z, r] = path[j];
+          diamond(dark, x, z - r, 2, 2);
+          R(lit, x, z - r - 1, 1, 2);
+        }
+        let [x, z] = path[26];
+        {
+          diamond("k", x, z, 3, 4);
+          diamond(gold, x, z, 2, 3);
+          R("w", x - 1, z - 1);
+        }
+      }
+      function wing(j, far) {
+        G.save();
+        G.translate(0, body);
+        G.scale(j, 1);
+        let dz = -round(flap * (walk ? 6 : 4) + inhale * 4);
+        let bend = round((1 - cos(beatW)) * 1.5);
+        const a = [4, -3],
+          el = [13 + round(flap), -10 + floor(dz * 0.6)],
+          tip = [27 - bend, -13 + dz],
+          base = [6, 4];
+        const tint = far ? shade : mem;
+        {
+          const spike = [15, -16 + floor(dz * 0.61)],
+            hook = [20, -14 + floor(dz * 0.8)];
+          let end = [26 - bend, 5 + dz],
+            notch = [21 - bend, 1 + dz],
+            v1 = [18 - bend, 6 + dz],
+            v2 = [14, 2 + dz],
+            v3 = [11, 6 + dz];
+          {
+            end = [26 - bend, dz];
+            notch = [20 - bend, -6 + dz];
+            v1 = [18 - bend, 4 + dz];
+            v2 = [15, dz];
+            v3 = [12, 8 + dz];
+            hook[1] -= 1;
+            tip[1] -= 1;
+          }
+          {
+          }
+          const edges = [tip, end, notch, v1, v2, v3, base];
+          const outline = [a, el, hook, ...edges, a];
+          P("k", outline);
+          path("k", outline);
+          P(tint, [
+            a,
+            el,
+            [hook[0], hook[1] + 1],
+            [tip[0] - 1, tip[1] + 1],
+            ...edges.slice(1).map(([x, z]) => [x - 1, z - 1]),
+            base,
+          ]);
+          P(shade, [el, [end[0] - 1, end[1] - 2], notch, v1]);
+          P(ray, [el, [hook[0], hook[1] + 2], [tip[0] - 2, tip[1] + 1], notch]);
+          for (let point of [end, v1, v3]) {
+            L(lo, ...el, ...point, 2);
+            L(mid, el[0], el[1] - 1, point[0] - 1, point[1] - 1);
+          }
+          path("k", [a, el, hook, [tip[0] - 1, tip[1]]], 3);
+          path(mid, [a, el, hook, [tip[0] - 1, tip[1]]], 2);
+          L(lit, 6, -6, ...el);
+          L(lit, ...el, ...hook);
+          L("k", ...el, ...spike, 3);
+          L(gold, ...el, ...spike);
+          {
+            L("w", ...spike, 14, spike[1] + 2);
+            L("l", ...hook, tip[0] - 1, tip[1]);
+            L("E", el[0], el[1], v1[0] - 1, v1[1] - 2);
+            P("#7de7fc", [
+              el,
+              [hook[0], hook[1] + 3],
+              [tip[0] - 3, tip[1] + 2],
+              notch,
+            ]);
+            P("#629edc", [el, notch, [end[0] - 1, end[1] - 1]]);
+            L("A", ...hook, ...notch);
+            L("l", hook[0] + 1, hook[1] + 2, notch[0] + 1, notch[1]);
+            L("l", el[0], el[1], notch[0], notch[1]);
+            diamond("E", ...hook, 1, 2);
+            for (let i = 0; i < 4; i++) {
+              let x = 16 + i * 2 - bend,
+                z = dz - 7 - (i % 2) * 2;
+              if (i === floor(t * 3) % 4) star(x, z, 1, "w");
+              else R("l", x, z);
+            }
+          }
+        }
+        G.restore();
+      }
+      function leg(j, near) {
+        const x = side ? j * 6 + round(v * j * 4) : j * 7,
+          z = y * 0 - round(max(0, j * v) * 3);
+        oval(x, z - 5, 4, 5, lo, near ? mid : dark);
+        box(x - 3, z - 3, 7, 4, near ? mid : dark, lit);
+        for (let i = -1; i <= 1; i++) {
+          let u = x + i * 3;
+          R("k", u - 1, z - 1, 3, 3);
+          R(gold, u - 1, z, 2);
+          R("w", u, z - 1);
+        }
+      }
+      if (!back) tail();
+      if (side) wing(-1, true);
+      else for (let j of both) wing(j, false);
+      leg(1, false);
+      let w = 8;
+      oval(0, body, w, 11, lo, mid);
+      if (!back) {
+        const x = side ? 4 : 0;
+        oval(x, body + 2, 6, 8, dark, gold);
+        for (let j = 0; j < 3; j++) {
+          let a = body + 1 + j * 3;
+          R("V", x - 4, a, 9);
+          R("l", x - 3, a - 1, 6);
+        }
+      } else
+        for (let j = 0; j < 4; j++) {
+          diamond(lo, 0, body - 3 + 4 * j, 3, 3);
+          diamond(lit, 0, body - 4 + 4 * j, 2, 2);
+        }
+      leg(-1, true);
+      if (side) wing(-1, false);
+      for (let j of side ? [1] : both) {
+        let x = j * (side ? 4 : 8) + round(j * v * 1.5),
+          z = body + 2 + round(1.5 * j * v - 3 * inhale);
+        L("k", j * 7, body - 3, x, z, 6);
+        L(dark, j * 7, body - 3, x, z, 4);
+        L(mid, j * 7 - 1, body - 4, x - 1, z, 3);
+        {
+        }
+        {
+          R("C", x - 1, z - 2, 3);
+          R("l", x, z - 2);
+        }
+        R(lit, x - 2, z - 3, 2);
+        R("k", x - 2, z, 5, 3);
+        R("w", x - 2, z, 1, 2);
+        R(gold, x + 1, z, 1, 2);
+      }
+      G.save();
+      G.translate(hx, hz);
+      // Each dragon has its own crest, horns and ear fins.
+      for (let j of both) {
+        {
+          P("k", [
+            [j * 3, -3],
+            [j * 12, -9],
+            [j * 8, -2],
+            [j * 5, 0],
+          ]);
+          L("L", j * 4, -4, j * 10, -7, 3);
+          L("w", j * 5, -5, j * 11, -8);
+          R("w", j * 10, -8);
+          for (let n = 0; n < 3; n++) {
+            const q = j * (12 - n);
+            L("k", j * 5, 2 + n, q, 3 * n - 4, 3);
+            L(n % 2 ? "C" : mid, j * 5, 2 + n, q, 3 * n - 4);
+          }
+        }
+      }
+      oval(0, 0, 9, 7, lo, mid);
+      P(lit, [
+        [-7, -3],
+        [-2, -6],
+        [5, -4],
+        [0, -1],
+      ]);
+      {
+        diamond("k", 0, -4, 3, 5);
+        diamond("C", 0, -4, 2, 4);
+        R("w", 0, -6, 1, 3);
+        for (let j of both) {
+          diamond(dark, j * 4, -4, 1, 2);
+          R("l", j * 4, -5);
+        }
+      }
+      if (back) {
+        for (let i = 0; i < 3; i++) {
+          diamond(dark, 0, -3 + i * 4, 3, 2);
+          diamond(gold, 0, -4 + i * 4, 1, 2);
+        }
+        G.restore();
+        tail();
+        return;
+      }
+      const dx = side ? 6 : 0;
+      for (let j of side ? [1] : both) {
+        const x = side ? 4 : j * 5;
+        {
+          L("k", x - j, 1, x + 2 * j, -1, 4);
+          if (!shut) {
+            L("E", x - j, 1, x + 2 * j, -1, 2);
+            R("k", x, -1, 1, 3);
+            R("w", x + j, -1);
+          }
+          L(lo, x - 2 * j, 0, x + j * 2, -3, 2);
+          R(lit, x - j, -2, 2);
+          {
+          }
+        }
+      }
+      const snout = side ? 7 : 5;
+      oval(dx, 5, snout, 3, lo, lit);
+      for (let x of [-2, 2]) R("k", dx + x + F, 4, 1, 1);
+      {
+        R(lit, dx - 4, 5, 9, 2);
+        R("k", dx - 2 + F, 5);
+        R("k", dx + 2 + F, 5);
+      }
+      R("k", dx - 3, 7, 7);
+      R("w", dx - 3, 7, 1, 2);
+      R("w", dx + 3, 7, 1, 2);
+      {
+      }
+      if (breath > 0.04) {
+        D("k", dx, 7, 4, 1 + round(breath * 2));
+        D("v", dx, 7, 3, round(breath * 2));
+        R("P", dx - 2, 8, 4);
+      }
+      G.restore();
+      const x = hx + dx + (side ? 5 : 0),
+        z = hz + 7;
+      if (inhale > 0.42) glitter(x, z, t, 6, 7, gold);
+      if (breath > 0.02) {
+        const n = round((side ? 11 : 15) * breath);
+        for (let i = n; i >= 0; i--) {
+          const u = i / max(n, 1),
+            ox = x + (side ? i : round(sin(i * 0.3 + beat * 3) * 3 * u)),
+            oz = z + (side ? round(3 * u * sin(i * 0.5 + beat * 3)) : i);
+          let r = round((2 + u * 3 + sin(beat * 4 - i * 0.81)) * breath);
+          D("J", ox, oz, r + 1);
+          D("V", ox, oz, r);
+          D("E", ox, oz, max(0, r - 2));
+          {
+          }
+        }
+        for (let j = 0; j < 7; j++) {
+          let u = (t * 1.8 + j * 0.1428) % 1,
+            s = round(6 * sin(4 * j)),
+            a = x + (side ? 12 * u : s),
+            b = z + (side ? s : 16 * u);
+          star(a, b, 1, "w");
+        }
+      } else if (sin(beat) > 0.74) {
+        for (let j = 0; j < 3; j++) {
+          let u = (t * 1.2 + j * 0.34) % 1;
+          R("l", x + (side ? u * 5 : sin(j) * 4), z - u * 8, 2);
+        }
+      }
+    }
+
+    return paint;
+  })();
   function jewel(x, b, r = 2) {
     diamond("B", x, b, r, r + 1);
     diamond("V", x, b, r - 1, r);
@@ -210,2265 +5027,10 @@ const FieldArt = ((player) => {
       else R(i % 2 ? "Z" : "C", x1, z, 2);
     }
   }
-  function newHead() {
-    const hero = id === 0,
-      princess = id === 1,
-      priest = id === 2;
-    const b = y - 28,
-      center = side ? 2 : 0;
-    let colors = hairColors[id];
-    Object.assign(p, {
-      1: colors[0],
-      2: colors[1],
-      3: colors[2],
-      4: colors[3],
-    });
-
-    D("k", -1, b + 7, 7, 6);
-    D("k", 0, b + 7, 7, 6);
-    R("k", -8, b + 5, 16, 5);
-    D("1", 0, b + 7, 7, 5);
-    D("2", -1, b + 6, 6, 5);
-    R("3", -5, b + 3, 9, 3);
-    if (!back) {
-      const sx = side ? 2 : 0;
-      D("f", sx, b + 8, side ? 5 : 6, 5);
-      D("s", sx, b + 9, side ? 5 : 6, 4);
-      R("#ffe0b5", sx - 4, b + 8, 9, 4);
-      R("s", sx - 2, b + 12, 5, 2);
-      if (!hero) R("#ffe6be", sx - 2, b + 11, 5, 2);
-      if (!side) {
-        R("s", -6, b + 10, 12, 2);
-        R("#ffe1b9", -4, b + 10, 8, 2);
-      }
-    } else {
-      D("3", -1, b + 6, 6, 4);
-      for (let j = 0; j < 6; j++) {
-        let x = -6 + j * 2;
-        L("2", x, b + 9, x + 1, b + 11 + (j % 2), 2);
-        R("1", x, b + 11 + (j % 2));
-      }
-      R("4", -4, b + 4, 3);
-      R("4", 1, b + 5, 3);
-    }
-    if (hero) {
-      if (!back && !side) {
-        art(fringe, -8, b);
-        {
-        }
-      } else {
-        art(fringe.slice(0, 5), -8, b);
-        if (side) {
-          art(
-            [
-              "k2333443333322k.",
-              "k23433322333221k",
-              "k13333213123112k",
-              "k21232131.11.11.",
-              "k1232121..1.....",
-              ".k21121.........",
-              "k211.1..........",
-              ".kk.............",
-            ],
-            -8,
-            b + 5,
-          );
-          D("f", -1, b + 10, 1);
-          R("s", -1, b + 9);
-        }
-      }
-    } else {
-      D("2", 0, b + 5, 6, 4);
-      D("3", -1, b + 5, 6, 3);
-      if (!back) {
-        const bangs = princess
-          ? [
-              "k23334433333332k",
-              "k23333323323332k",
-              "k13223212231232k",
-              "k12.21..12..121k",
-              "k12.1....1....1k",
-            ]
-          : [
-              "k23334433334332k",
-              "k23333332333322k",
-              "k12323221321321k",
-              "k12..12...1.121k",
-              "k11...1......11k",
-            ];
-        if (side) {
-          art(
-            [
-              "k23344433333322k",
-              "k23332333332222k",
-              "k12333232221132k",
-              "k122332121..112k",
-              "k12322121....11.",
-              "k1232211........",
-              "k122321.........",
-              ".k1221..........",
-            ],
-            -8,
-            b + 5,
-          );
-        } else art(bangs, -8, b + 4);
-      } else {
-        R("4", -5, b + 4, 4);
-        R("4", 2, b + 4, 2);
-      }
-      for (let j of side ? [-1] : [-1, 1]) {
-        const u = j === 1 ? 6 : -7,
-          lock = round(0.99 * sin(beat * 1.1 + j)) * (side ? 1 : 0);
-        let end = b + 13;
-        L("k", u, b + 7, u + lock, end, 3);
-        L("2", u, b + 7, u + lock, end, 2);
-        L("3", u, b + 7, u + lock, end - 1);
-        R("4", u, b + 8);
-      }
-      if (princess) {
-        let a = side ? 1 : 0;
-        {
-          art(
-            [
-              "....k....",
-              ".k.kyk.k.",
-              "kykgygkyk",
-              "kgggqgggk",
-              ".kgyyygk.",
-              "..jjjjj..",
-            ],
-            a - 4,
-            b - 2,
-          );
-        }
-      } else {
-        {
-          {
-            art(
-              [
-                ".....kkkkkk.....",
-                "...kkwwwwwwkk...",
-                "..kwwwwwwwwWUk..",
-                ".kwwwwUggUwwWUk.",
-                "kUwwwggyyggWWUUk",
-                "kUWggF3333fggWUk",
-                "kWg3334343333gUk",
-              ],
-              -8,
-              b,
-            );
-            for (let j of side ? [-1] : [-1, 1]) {
-              let x = j < 0 ? -7 : 6;
-              R("U", x, b + 5, 2, 8);
-              R("g", x, b + 6, 1, 6);
-              R("w", x, b + 7, 1, 2);
-            }
-          }
-        }
-      }
-    }
-    if (!back) {
-      for (let x of side ? [4] : [-4, 2]) {
-        const z = b + 9;
-        const eye = hero ? "c" : priest ? "e" : "c";
-        if (shut || (id === 2 && act > 0.56)) {
-          R("d", x, z + 1, 3);
-          if (act > 0.5) R("d", x + 1, z);
-        } else {
-          {
-            R("k", x, z - 1, 2, 4);
-            R(eye, x, z + 1, 2, 2);
-            R("w", x, z - 1);
-            R("k", x + 1, z + 2);
-            if (princess) R("d", x + (x < 0 ? -1 : 2), z - 1);
-          }
-        }
-        if (!hero) R("H", side ? 2 : x + (x < 0 ? -1 : 1), b + 12, 2);
-      }
-      if (!side) {
-        R("s", -3, b + 12, 6);
-        R("d", -1, b + 12, 2);
-        {
-        }
-      }
-    }
-  }
-
-  function trail() {
-    const cape = id === 0;
-    let n = cape ? 11 : 12;
-    for (let j = 0; j < n; j++) {
-      let a = j / (n - 1),
-        x = round(
-          (side ? -3 : 0) +
-            sin(t * (walk ? 7 : 4) - j * 0.34) * a * (walk ? 1.6 : 1) -
-            (side && walk ? 4 * a : 0),
-        ),
-        z = y + (cape ? -15 : -17) + j;
-      let w = cape ? round((side ? 3 : 5) + 3 * a) : side ? 5 : 7;
-      let palette = cape ? ["t", "v", "r", "h"] : hairColors[1];
-      R("k", x - w - 1, z, w * 2 + 2, 2);
-      R(palette[0], x - w, z, w * 2);
-      R(palette[1], x - w + 1, z, w * 2 - 3);
-      R(palette[2], x - w + 1, z, w - 1);
-      R(palette[2], x + 1, z, 2);
-      R(palette[3], x - w + 1, z);
-      if (cape && j === n - 2) R("g", x - w + 1, z, w * 2 - 2);
-    }
-    if (back && !cape) {
-      {
-        art(["qP...Pq", "qPPgPPq", "QqqyqqQ", ".q...q."], -4, y - 14);
-      }
-    }
-  }
-  function swordArm(arm) {
-    const sign = side || back ? 1 : -1,
-      x = side ? 5 + round(v * 1.4) : sign * 8,
-      b = -8 + y - round(3 * hit);
-    let bend =
-      min(1, max(0, (ph - 0.24) / 0.18)) - min(1, max(0, (ph - 0.47) / 0.14));
-    const a = -1.1 + v * 0.1 - 0.82 * pulse(ph, 0, 0.51) + 2.05 * bend,
-      u = cos(a) * sign,
-      w = sin(a);
-    const pt = (i, r = 0) => [
-      round(x + i * u - r * w * sign),
-      round(b + i * w + r * u),
-    ];
-    arm(sign, x, b - 1);
-    L("k", ...pt(-3), ...pt(13), 3);
-    L("k", ...pt(2, -2), ...pt(2, 2), 3);
-    L("j", ...pt(2, -2), ...pt(2, 2), 2);
-    L("z", ...pt(2, -2), ...pt(2, 2));
-    L("L", ...pt(3), ...pt(12), 2);
-    L("w", ...pt(4), ...pt(12));
-    R("r", ...pt(2));
-    R("y", ...pt(-3));
-    if (ph > 0.24 && ph < 0.55) {
-      const m = sin((PI * (ph - 0.24)) / 0.31);
-      for (let j = 0; j < 28 * m; j++) {
-        let ang = a - j * 0.052,
-          r = 14 + sin(j * 0.14) * 1.5;
-        R(j % 3 ? "y" : "w", x + sign * r * cos(ang), b + r * sin(ang), 2, 2);
-      }
-      star(...pt(13), 2, "z");
-      glitter(x, b, ph * 2, 9, 12, "E");
-    }
-  }
-  function cleric(arm) {
-    const s = side || back ? 1 : -1,
-      x = s * 10,
-      b = -7 + y - round(4 * act),
-      h = b - 10;
-    arm(s, x - s, b - 1);
-    L("k", x, b + 6, x, h, 3);
-    L("j", x, b + 5, x, h);
-    R("g", x, b - 2);
-    {
-      {
-        {
-          art(
-            [
-              "...k...",
-              "..kyk..",
-              ".kgCgk.",
-              "kgEwCgk",
-              "kjCccjk",
-              ".kygyk.",
-              "..kyk..",
-            ],
-            x - 3,
-            h - 4,
-          );
-        }
-      }
-    }
-    if (act > 0.1) {
-      const c = "E";
-      glitter(x, h, ph * 1.7, 11, 10, c);
-      star(x, h, round(act * 3), c);
-      for (let j = 0; j < 16; j++) {
-        let a = t * 2 + (j * PI) / 8;
-        R(j % 2 ? "w" : c, 13 * cos(a), -2 - round(5 * act) + sin(a) * 3, 2);
-      }
-    }
-  }
-  function person() {
-    const hero = id === 0,
-      girl = id === 1;
-    let colors = hero
-      ? ["B", "c", "C"]
-      : girl
-        ? ["Q", "P", "F"]
-        : ["j", "U", "w"];
-    let [bg, mid, lit] = colors;
-    if (!back && id < 2) trail();
-    for (let j of [-1, 1])
-      shoe(
-        side ? j * round(v * 4) : j * 3,
-        -round(
-          max(0, side ? (walk ? -j * cos(sw) : 0) : j * v) * (side ? 2 : 3),
-        ),
-        side,
-        j === 1,
-        id,
-      );
-    if (!hero) {
-      for (let i = 0; i < 9; i++) {
-        let w =
-            round((girl ? 3.4 : 3) + i * (girl ? 0.62 : 0.39)) - (side ? 1 : 0),
-          x =
-            round(
-              ((walk ? 1 : 0.55) * sin(t * (walk ? 8 : 3) - i * 0.24) * i) / 8,
-            ) - (side && walk ? round(i * 0.2) : 0),
-          b = -11 + min(0, y) + i;
-        R("k", x - w - 1, b, 2 * w + 2, 2);
-        R(bg, x - w, b, w * 2);
-        R(mid, x - w + 1, b, w * 2 - 2);
-        if (girl) {
-          let n = round(1 + i * 0.43);
-          R(lit, x - n, b, n * 2);
-          R("w", x - n, b, n);
-          if (i === 6 || i === 3)
-            for (let j of [-1, 1]) R("g", x + j * (w - 2) - 1, b, 2);
-          if (i === 7) {
-            R("w", x - w + 1, b, w * 2 - 2);
-            R("w", x - w + 2, b, 2);
-          }
-          {
-          }
-        } else {
-          R(lit, x - w + 2, b, w * 2 - 4);
-          R("g", x - 1, b, 2);
-          if (i % 3 === 0) R("z", x, b);
-          if (i === 7) R("g", x - w + 1, b, w * 2 - 2);
-        }
-      }
-    } else {
-      R("k", -5, y - 14, 11, 10);
-      R(bg, -4, y - 13, 9, 8);
-      for (let j of [-1, 1]) L(mid, j * 2, y - 10, j * 4, y - 5, 2);
-      R("Y", -3, y - 6, 6);
-      {
-      }
-    }
-    R("k", -5, y - 15, 11, 8);
-    R(bg, -4, y - 14, 9, 6);
-    R(mid, -3, y - 13, 6, 5);
-    R(lit, -2 + f, y - 13, 3, 4);
-    R(hero ? "d" : bg, -5, y - 9, 11, 2);
-    R("g", f - 1, y - 10, 3, 3);
-    R(girl ? "q" : "a", f, y - 9);
-    if (id === 2 || girl) {
-      for (let j of [-1, 1]) L("w", j * 4, y - 14, f, y - 11, 2);
-    }
-    function arm(j, x, b) {
-      let a = side ? 0 : j * 5;
-      L("k", a, y - 12, x, b, 5);
-      L(mid, a, y - 12, x, b, 3);
-      L(lit, a, y - 13, x, b - 1);
-      if (hero) {
-        let u = side ? -1 : a;
-        D("k", u, y - 12, 3, 2);
-        D("L", u, y - 12, 2, 2);
-        R("w", u - 1, y - 13, 3);
-        R("U", u - 2, y - 12, 3);
-      } else if (girl) {
-        D(bg, a, y - 12, 2, 2);
-        D("w", a, y - 12, 2, 1);
-      }
-      R("g", x - 1, b - 1, 3);
-      hand(x, b + 1, id, false);
-    }
-    if (!side)
-      for (let j of [-1, 1]) {
-        if (!girl && j === (back ? 1 : -1)) continue;
-        arm(j, j * 6, y - 9 + round(j * v * 1.5));
-      }
-    if (side && girl) arm(-1, -1 + round(v * 2), y - 9);
-    if (back && id < 2) trail();
-    if (!back && !hero) {
-      diamond("g", f, y - 13, 2, 2);
-      R(girl ? "q" : "C", f, y - 13);
-    }
-    if (!back && hero) {
-      D("v", 0, y - 14, 6, 1);
-      R("r", -4, y - 14, 8);
-      R("g", f, y - 14, 2, 2);
-    }
-    newHead();
-
-    if (hero) swordArm(arm);
-    if (id === 2) cleric(arm);
-    if (girl && act > 0.01) {
-      {
-        {
-          {
-            let s = side ? 1 : -1;
-            arm(s, side ? round(3 * act) : s * 6, y - 9 - round(10 * act));
-            if (act > 0.76) star(side ? -3 : 8, y - 21, 1, "z");
-          }
-        }
-      }
-    }
-  }
-  let sw;
-  function slime() {
-    const act = cast;
-    const u = (t * (walk ? 1.68 : act ? 1 / 1.2 : 0.67)) % 1;
-    const jump = act || walk ? Math.max(0, sin(((u - 0.16) * PI) / 0.69)) : 0;
-    const squash =
-      act || walk
-        ? Math.max(0, cos((u - 0.04) * tau) * 2 - 1)
-        : sin(u * tau) * 0.39;
-    const y = -round(jump * (act ? 15 : 7)),
-      a = round(9 + 2.8 * squash - jump * 1.4),
-      b = round(7 - 2.5 * squash + jump);
-    const cx = side ? 1 : 0;
-
-    const colors = ["#1653a7", "#1b99d9", "#55daef", "#a4fff2"];
-    const peak = y - 2 * b,
-      h = y - b;
-    for (let j = -3; j < 2 * b; j++) {
-      let k = (j + 3) / (2 * b + 2),
-        w = round(
-          a *
-            sqrt(1 - ((k - 0.64) / 0.65) ** 2) *
-            (0.65 + 0.35 * min(1, k * 1.6)),
-        );
-      if (j === -3) w = 1;
-
-      let z = peak + j,
-        x = round(cx * max(0, 1 - 2 * k));
-      R("k", x - w - 1, z, 2 * w + 3, 2);
-      R(colors[0], x - w, z, 2 * w + 1);
-      if (j >= 2 * b - 2) continue;
-      R(colors[1], x - w + 1, z, max(1, 2 * w - 1));
-      if (j < b + 3) {
-        R(colors[2], x - w + 1, z, max(1, round(1.56 * w)));
-        if (j < b - 1) R(colors[3], x - w + 1, z, max(1, w));
-      }
-    }
-    R("w", -a + 4, peak + 2, 3, 2);
-    R("w", -a + 3, peak + 4);
-    R("E", a - 3, peak + 6, 1, 2);
-    {
-      {
-        {
-          for (let i = 0; i < 3; i++) {
-            const x = round(sin(i * 2 + beat) * 1.5) + (i === 1 ? 5 : -5),
-              z = y - 3 - round(((t * 0.74 + i * 0.24) % 1) * b);
-            R("l", x, z, 2);
-            R("w", x, z - 1);
-          }
-          R("T", -4, y - 2, 6);
-        }
-      }
-    }
-    if (!back) {
-      const ey = h + 1;
-      for (let x of side ? [0, 5] : [-4, 3]) {
-        if (shut || jump > 0.5 || squash > 0.66) {
-          R("k", x - 1, ey, 3);
-          if (jump > 0.5) R("k", x, ey - 1);
-        } else {
-          {
-            R("k", x - 1, ey, 3, 2);
-            R("k", x, ey - 1, 2, 3);
-            R("w", x, ey - 1);
-          }
-        }
-      }
-      let x = side ? 3 : 0;
-      R("k", x - 1, ey + 2, 2);
-      if (jump > 0.48) {
-        R("k", x - 1, ey + 2, 2, 2);
-        R("P", x - 1, ey + 3, 2);
-        R("k", x - 2, ey + 1);
-        R("k", x + 1, ey + 1);
-      }
-    }
-    if ((walk || act) && squash > 0.2)
-      for (let j of [-1, 1]) {
-        D(colors[2], j * (a + 2), y - 2 - round(squash * 4), 1);
-        R("w", j * (a + 1), y - 4);
-      }
-    if (act) {
-      {
-        for (let i = 0; i < 6; i++) {
-          let r = (t + i * 0.177) % 1,
-            x = round(sin(i * 5) * 13),
-            z = -3 - r * 18;
-          D("C", x, z, 1);
-          R("w", x, z - 1);
-        }
-      }
-    }
-  }
-  function tube(pts, radii, c, offset = 0, dy = 0) {
-    for (let i = 0; i < pts.length; i++) {
-      const [x, y] = pts[i];
-      const r = round(radii[i] + offset);
-      if (r >= 0) disc(c, x, y + dy, r);
-    }
-  }
-  function snake() {
-    const act = cast,
-      move = walk;
-    const d = t * 4.3,
-      phase = (t % 2.4) / 2.4;
-    const bite = act ? Math.max(0, 1 - abs(phase - 0.48) * 8) : 0,
-      coil = act ? Math.max(0, sin(Math.min(1, phase * 2.2) * PI)) : 0;
-    const Y = -14 + round(1.12 * sin(d) - coil * 3 + bite * 5);
-    const X = round(
-      sin(d * 0.55) * 1.6 + (side ? 3 : 0) + bite * 7 - coil * 1.6,
-    );
-    let pts = [],
-      rr = [];
-    for (let i = 0; i <= 40; i++) {
-      const v = i / 40;
-      let x =
-        move && side
-          ? -14 + v * 17
-          : move
-            ? sin(v * tau * 1.3 - d) * 6
-            : sin(v * tau * 1.1 - 1.6) * (6.5 + sin(d) * 1.25);
-      let y =
-        move && side
-          ? -4 + sin(v * tau * 1.6 - d) * 2
-          : move
-            ? -11 + v * 8
-            : -4 + cos(v * tau * 1.1 - 1.6) * 1.7;
-      pts.push([x, y]);
-      rr.push(1 + Math.min(v * 6, 2.3));
-    }
-    for (let j = 0; j <= 16; j++) {
-      let v = j / 16;
-      pts.push([
-        pts[40][0] * (1 - v) + X * v - (side ? 4 : 2) * sin(v * PI),
-        pts[40][1] * (1 - v) + (Y + 1) * v,
-      ]);
-      rr.push(3);
-    }
-
-    let [lo, med, light, spots] = ["#124957", "#10896a", "#55cf70", "#cfec78"];
-    tube(pts, rr, "k");
-    tube(pts, rr, lo, -0.7);
-    tube(pts, rr, med, -1, -1);
-    for (let i = 1; i < pts.length; i++) {
-      const [x, b] = pts[i];
-      if (i < 42) {
-        R(light, x, b - 2, 2);
-        if (i % 8 === 4) {
-          {
-            D(lo, x, b - 1, 1);
-          }
-          R(spots, x, b - 2);
-        }
-      } else if (!back)
-        R(i % 5 === 1 ? "Y" : "i", x + (side ? 1 : -1), b, side ? 2 : 3);
-    }
-    if (!back && (sin(t * 8) > 0.42 || bite > 0.05)) {
-      const x = X + (side ? 5 : 0),
-        b = Y + 3,
-        q = 3 + round(2 * sin(t * 15)),
-        c = "r";
-      if (side) {
-        L(c, x, b, x + q + 1, b);
-        R(c, x + q + 2, b + 1);
-        R(c, x + q + 2, b - 1);
-      } else {
-        L(c, x, b, x, b + q);
-        R(c, x - 1, b + q + 1);
-        R(c, x + 1, b + q + 1);
-      }
-    }
-    Object.assign(p, { 1: lo, 2: med, 3: light, 4: spots });
-    art(
-      back
-        ? [
-            "...kkkkkk...",
-            "..k233332k..",
-            ".k33244233k.",
-            "k2344224432k",
-            "k2223443222k",
-            ".k12233221k.",
-            "..k111111k..",
-            "...kkkkkk...",
-          ]
-        : side
-          ? [
-              "..kkkkkkkk...",
-              ".k33334432k..",
-              "k234222233kk.",
-              "k23222222223k",
-              "k12221113322k",
-              ".k122222iiiiK",
-              "..k1iiiiiyykk",
-              "...kkkkkkkk..",
-            ]
-          : [
-              "...kkkkkk...",
-              "..k333333k..",
-              ".k23433432k.",
-              "k2322332232k",
-              "k1223223221k",
-              "k1133ii3311k",
-              ".kiiyyyyiiK.",
-              "..kkkkkkkk..",
-            ],
-      X - 6,
-      Y - 4,
-    );
-    if (!back) {
-      for (let j of side ? [1] : [-1, 1]) {
-        let x = X + j * (side ? 2 : 3);
-        if (shut) R("k", x - 1, Y, 3);
-        else {
-          R("k", x - 1, Y - 1, 3, 3);
-          R("g", x, Y, 2);
-          R("w", x, Y - 1);
-          R("k", x, Y, 1, 2);
-        }
-      }
-      if (!side) {
-        R("k", X - 1, Y + 2, 2);
-        R("w", X - 2, Y + 2);
-        R("w", X + 1, Y + 2);
-      }
-    }
-
-    if (bite > 0.35) {
-      let x = X + (side ? 8 : 1);
-      R("M", x - 3, Y + 2, 6, 3);
-      R("w", x - 2, Y + 2, 1, 2);
-      R("w", x + 1, Y + 2, 1, 2);
-      star(x + 2, Y + 3, 2, "z");
-    }
-  }
-
-  function wing(j, x, b, flap, fold, near) {
-    G.save();
-    G.translate(round(x), round(b));
-    G.scale(j, 1);
-    let k = round(flap * 6),
-      w = fold ? 1 : 5;
-    const a = [0, 0],
-      o = [7 + w, -11 - k],
-      m = [14 + w, -7 - k],
-      d = [21 + w, 2 - k],
-      e = [12 + w, 1 - k],
-      h = [7 + w, 6 - round(k * 0.52)],
-      q = [4, 5],
-      tip = [o[0] - 1, o[1] - 4];
-    const contour = [a, o, m, d, e, h, q, a];
-    P("k", contour);
-    path("k", contour, 3);
-    {
-      {
-        P(near ? "#82223c" : "t", contour);
-        P("D", [o, m, d, e]);
-        P("#b83344", [o, e, h, q]);
-        P("t", [a, o, q]);
-        for (let v of [e, h]) {
-          L("k", ...o, ...v, 2);
-          L("R", ...o, ...v);
-        }
-        path("k", [a, o, m, d], 4);
-        path("V", [a, o, m, d], 2);
-        path("O", [a, o, m]);
-      }
-    }
-    L("k", ...o, ...tip, 3);
-    L("i", ...o, ...tip);
-    R("z", ...tip);
-    G.restore();
-  }
-  function dragonFace(x, b, ing, blast) {
-    G.save();
-    G.translate(x, b);
-    const mx = side ? 6 : 0;
-    for (let j of side ? [-1] : [-1, 1]) {
-      let a = j * 6;
-      {
-        {
-          const branch = [
-            [a - j, 7],
-            [a + j * 2, 5],
-            [a + j * 3, 1],
-          ];
-          path("k", branch, 3);
-          path("y", branch, 2);
-          L("i", a + j, 5, a + j * 3, 1);
-          P("k", [
-            [a, 8],
-            [a + j * 7, 4],
-            [a + j * 5, 10],
-            [a, 12],
-          ]);
-          L("V", a, 8, a + j * 5, 6, 2);
-        }
-      }
-    }
-    D("k", 0, 9, 10, 7);
-    D("D", 0, 9, 9, 6);
-    D("R", 0, 8, 9, 6);
-    D("V", -1, 7, 7, 5);
-
-    {
-      {
-        P("D", [
-          [-6, 6],
-          [0, 0],
-          [6, 6],
-        ]);
-        P("R", [
-          [-4, 5],
-          [0, 1],
-          [4, 5],
-        ]);
-        R("O", -1, 2, 2, 3);
-      }
-    }
-
-    if (back) {
-      for (let i = 0; i < 4; i++) diamond("i", 0, 4 + i * 3, 2, 2);
-      G.restore();
-      return;
-    }
-    D("k", mx, 13, side ? 6 : 7, 3);
-    D("J", mx, 13, side ? 5 : 6, 2);
-    D("V", mx, 12, 5, 1);
-    R("D", mx - 3, 12, 2);
-    R("D", mx + 2, 12, 1);
-    R("k", mx - 3, 14, 7);
-    for (let j of side ? [1] : [-1, 1]) {
-      let eye = j * (side ? 2 : 6);
-      if (shut) {
-        L("k", eye - 2 * j, 10, eye + 2 * j, 9);
-        continue;
-      }
-      {
-        {
-          L("k", eye - 2 * j, 10, eye + 2 * j, 8, 4);
-          R("g", eye - 1, 9, 3, 2);
-          R("w", eye + j, 9);
-          R("k", eye, 10);
-          L("O", eye - 2 * j, 8, eye + 2 * j, 6, 2);
-        }
-      }
-    }
-    if (blast > 0.08 || ing > 0.5) {
-      R("k", mx - 4, 14, 9, 3);
-      R("r", mx - 2, 15, 5);
-      R("w", mx - 3, 14, 1, 2);
-      R("w", mx + 3, 14, 1, 2);
-    }
-    G.restore();
-  }
-
-  function foot(x, y, side, front) {
-    disc("k", x, y - 5, 4, 5);
-    disc(front ? "R" : "D", x, y - 6, 3, 4);
-    rect("k", x - 3, y - 4, side ? 9 : 7, 5);
-    rect(front ? "V" : "R", x - 2, y - 4, 6, 3);
-    for (let j = 0; j < 3; j++) {
-      rect("k", x - 3 + 3 * j + (side ? 1 : 0), y - 2, 3, 3);
-      rect("y", x - 2 + 3 * j + (side ? 1 : 0), y - 2, 1, 2);
-    }
-  }
-
-  function dragon() {
-    const before = { ...p };
-    Object.assign(p, {
-      D: "#6b163c",
-      R: "#bd2242",
-      V: "#f34742",
-      O: "#ff9357",
-      J: "#b66536",
-    });
-    const act = cast,
-      phase = ph;
-
-    const step = walk ? sin(t * tau * 1.2) : 0,
-      flap = sin(t * (walk ? 10 : act ? 7 : 3.2)),
-      inhale = act ? sin(PI * Math.min(1, phase / 0.39)) : 0;
-    const blast = act
-      ? Math.max(0, sin(PI * Math.max(0, Math.min(1, (phase - 0.32) / 0.55))))
-      : 0;
-    const Y = -round(
-      (walk ? 2.2 * abs(step) : 0.75 * sin(t * 3.2)) + inhale * 2,
-    );
-    const tail = [],
-      rr = [];
-    for (let i = 0; i < 23; i++) {
-      const v = i / 22,
-        sgn = back ? 1 : -1;
-      tail.push([
-        sgn * ((side ? 4 : 0) + v * (side ? 21 : 18)),
-        Y - 8 + sin(v * PI) * 5 + 4 * sin(v * 4 + t * 4) * v - v * v * 4,
-      ]);
-      rr.push(1 + 3 * (1 - v));
-    }
-    function drawTail() {
-      tube(tail, rr, "k");
-      tube(tail, rr, "D", -0.8);
-      tube(tail, rr, "V", -1, -1);
-      for (let i = 9; i < 20; i += 4)
-        rect("g", tail[i][0], tail[i][1] - round(rr[i]) - 1, 2, 2);
-      const [x, y] = tail[22];
-      disc("k", x, y, 3, 3);
-      disc("O", x, y - 1, 2, 2);
-      rect("z", x - 1, y - 2, 2, 2);
-    }
-    if (!back) drawTail();
-    if (side) {
-      wing(-1, -2, Y - 17, flap + 0.65, false, false);
-    } else for (let s of [-1, 1]) wing(s, s * 4, Y - 17, flap, true, true);
-    foot(
-      side ? 7 - round(step * 5) : 6,
-      -round(Math.max(0, -step) * 3),
-      side,
-      false,
-    );
-    disc("k", 0, Y - 11, 10, 10);
-    disc("D", 0, Y - 11, 9, 9);
-    disc("R", 1, Y - 13, 8, 8);
-    if (!back) {
-      let x = side ? 5 : 0;
-      disc("J", x, Y - 11, side ? 4 : 6, 8);
-      for (let i = 0; i < 4; i++) {
-        let a = side ? 3 : 5;
-        rect("g", x - a, Y - 16 + i * 3, a * 2, 2);
-        rect("i", x + 1, Y - 16 + i * 3, 2, 1);
-      }
-    }
-    foot(
-      side ? -3 + round(step * 5) : -6,
-      -round(Math.max(0, step) * 3),
-      side,
-      true,
-    );
-    if (side) wing(-1, -1, Y - 15, flap, true, true);
-    for (let s of [-1, 1]) {
-      if (side && s === -1) continue;
-      const x = side ? 4 : s * 7,
-        y = Y - 10 + round(s * step);
-      line("k", x, Y - 14, x + s * 2, y, 6);
-      line("V", x, Y - 14, x + s * 2, y, 4);
-      rect("O", x - 1, Y - 14, 2, 3);
-      for (let j = 0; j < 2; j++) {
-        rect("k", x + s * 2 - 2 + j * 3, y, 3, 3);
-        rect("i", x + s * 2 - 1 + j * 3, y, 1, 2);
-      }
-    }
-    const hx = (side ? 7 : 0) - round(3 * inhale) + round(2 * blast),
-      hy = Y - 33 - round(inhale * 2) + round(blast * 2);
-
-    dragonFace(hx, hy, inhale, blast);
-    if (back) {
-      for (let i = 0; i < 6; i++) {
-        D("k", 0, hy + 13 + i * 3, 2);
-        D("i", 0, hy + 13 + i * 3, 1);
-      }
-      drawTail();
-    } else {
-      const ix = hx + (side ? 6 : 0),
-        iy = hy + 15;
-      if (blast > 0.07) {
-        const n = round(15 * blast);
-        for (let j = n; j >= 0; j--) {
-          let u = j / n,
-            x = ix + (side ? j : round(2 * u * sin(t * 16 - j * 0.49))),
-            b = iy + (side ? round(sin(t * 16 - j * 0.4) * 2 * u) : j);
-          let r = round(blast * (2 + 2 * sqrt(1 - u) + sin(t * 16 - j * 0.57)));
-          D("r", x, b, r + 1);
-          D("O", x, b, r);
-          D("z", x, b, max(0, r - 2));
-        }
-        for (let i = 0; i < 7; i++) {
-          let u = (t * 2 + i * 0.38) % 1,
-            x = ix + (side ? 14 * u : sin(i * 7) * 6),
-            b = iy + (side ? sin(6 * u + i) * 6 : 14 * u);
-          {
-            R(i % 2 ? "z" : "h", x, b, 2);
-          }
-        }
-      } else if (!still && sin(t * 4) > 0.53) {
-        for (let i = 0; i < 3; i++) {
-          let a = (t * 1.35 + i * 0.33) % 1;
-          G.globalAlpha = (1 - a) * 0.81;
-          D("U", ix + (side ? a * 6 : sin(i * 4) * 4), iy - a * 8, 1);
-          G.globalAlpha = 1;
-        }
-      }
-    }
-    Object.assign(p, before);
-  }
-
-  // Costume definitions: fabric ramp, hair ramp, silhouette, held prop, decorative layers.
-  // Hats and hair share a brow line, so the head can turn independently of the feet.
-  const outfits = {
-    2: "JVZ silver wizard orb robe beard",
-    3: "ALU brown helm blade plate plume",
-    4: "IBJ black ninja knife scarf mask",
-    5: "vRh black pirate cutlass patch",
-    6: "GeE gold ranger bow ears",
-    7: "LUw brown chef pan apron",
-    8: "LUw black space flag tank",
-    9: "DVZ silver horn trident robe mantle",
-    10: "KGe green torn bone undead",
-    11: "Uwi gold halo harp robe hair wings",
-    17: "KLU silver skull bone",
-    20: "vRh ginger helm axe beard",
-    21: "IRh black samurai blade plate",
-    22: "IVZ purple witch wand hair robe",
-    24: "GSe brown hood knife mask",
-    25: "amY green gob club ears orc",
-    30: "tvr black count goblet mantle",
-    31: "LUw silver wild potion glasses coat",
-    32: "GYy brown straw rake",
-    33: "vRh black bow fan hair robe white",
-    34: "vrh silver crown sceptre mantle beard",
-    35: "QqP purple circlet fan hair",
-    36: "bmY gold west gun scarf",
-    37: "baY ginger horn axe beard",
-    38: "moX brown safari glass bag",
-    39: "FPw pink nurse kit hair",
-    40: "VcE red clown balloon",
-    41: "QPw pink twin wand robe",
-    42: "KAL black wolf claw fur",
-    43: "KJV black hood scythe robe skull",
-    44: "Bcl gold visor fist mantle",
-    45: "GeE gold circlet bow hair ears",
-    46: "tvR purple horn trident devil",
-    60: "BcC silver drake spear plate plume",
-    61: "KnL silver hood knife scarf",
-    62: "DVZ purple cult orb robe skull",
-    63: "GeE ginger bard lute",
-    64: "vRY black band fist",
-    65: "Bcl black cop baton",
-    66: "vRh brown fire axe",
-    67: "bmu brown goggles flag scarf",
-    68: "KAL black school book bag",
-    69: "baY silver band hammer apron beard",
-    70: "ALw gold helm spear hair wings",
-    71: "cCl black snow frost hair robe white",
-    72: "GeT green pond cucumber water",
-    73: "NKU silver tengu fan tenguFace wings",
-    74: "aoY purple horn club red",
-    75: "vrg black captain cutlass coat patch",
-    76: "vrh silver santa sack beard",
-    77: "eTE pink petals wand hair fairy",
-    78: "KNw silver maid tea apron hair",
-    79: "QqP black ninja star scarf hair",
-    80: "moX brown cyclops club giant",
-    81: "GSe green tusk club orc giant",
-    100: "vRY ginger chef loaf apron child",
-    101: "Bcl brown cap toy child",
-  };
-  for (const i of Object.keys(outfits)) outfits[i] = outfits[i].split(" ");
-  const locks = {
-    brown: "dbau",
-    silver: "ALUw",
-    black: "kNKL",
-    gold: "mYgy",
-    red: "tvRh",
-    ginger: "baoY",
-    pink: "DQPF",
-    purple: "NVZl",
-    green: "GSeE",
-  };
-  const green = ["#24614c", "#49ae61", "#a7e778", "#edffad"];
-  function trim(x, b, a, h, col) {
-    R("k", x - 1, b - 1, a + 2, h + 2);
-    R(col, x, b, a, h);
-  }
-  function plumage(b, kind) {
-    const flutter = sin(t * (walk ? 12 : 6));
-    for (const j of [-1, 1]) {
-      if (side && j === 1) continue;
-      G.save();
-      G.scale(j, 1);
-      G.translate(side ? 1 : 5, b);
-      const top = -7 - round(4 * flutter);
-      if (kind === "fairy") {
-        D("B", 5, top + 1, 4, 6);
-        D("C", 5, top, 3, 5);
-        D("E", 5, top - 1, 2, 3);
-        D("l", 4, 0, 3, 3);
-        R("Z", 4, -1, 2, 2);
-      } else {
-        const dark = kind === "devil" || kind === "tengu";
-        for (let n = 0; n < 4; n++) {
-          let x = 8 - n,
-            a = top + n * 3;
-          L("k", 0, 0, x, a, 4);
-          L(dark ? "V" : "U", 0, 0, x, a, 2);
-          L(dark ? "Z" : "w", 1, -1, x, a - 1);
-        }
-      }
-      G.restore();
-    }
-  }
-  function hat(kind, b, h, c) {
-    const [dark, mid, light] = c;
-    const brim = (w, col = "m", edge = "g") => {
-      trim(-w, b - 2, w * 2, 2, col);
-      R(edge, -w + 1, b - 2, w * 2 - 3);
-    };
-    const band = (col = "r") => {
-      R("k", -8, b - 3, 16, 4);
-      R(col, -7, b - 2, 14, 2);
-      R("w", -6, b - 2, 4);
-    };
-    const gem = () => {
-      if (!back) {
-        diamond("j", f, b - 2, 2, 2);
-        diamond("g", f, b - 2, 1, 2);
-        R("E", f, b - 3, 1, 2);
-      }
-    };
-    const dome = (col = mid, shine = light) => {
-      D("k", 0, b - 2, 8, 5);
-      D(col, 0, b - 2, 7, 4);
-      D(shine, -2, b - 4, 4, 1);
-      R("w", -4, b - 5, 3);
-    };
-    const horn = (j, x = 6) => {
-      L("k", j * x, b - 3, j * (x + 3), b - 8, 4);
-      L("X", j * x, b - 3, j * (x + 3), b - 8, 2);
-      L("y", j * (x + 1), b - 5, j * (x + 3), b - 8);
-    };
-    switch (kind) {
-      case "wizard":
-      case "witch":
-      case "bard":
-      case "ranger": {
-        const col = kind === "witch" ? "K" : mid;
-        P("k", [
-          [-8, b],
-          [-6, b - 5],
-          [3, b - 10],
-          [8, b - 6],
-          [4, b - 6],
-          [7, b],
-        ]);
-        P(col, [
-          [-7, b],
-          [-5, b - 4],
-          [3, b - 9],
-          [5, b - 7],
-          [2, b - 7],
-          [6, b],
-        ]);
-        L(light, -5, b - 4, 2, b - 8);
-        brim(10, col, light);
-        R("g", -6, b - 4, 12, 2);
-        gem();
-        if (kind === "bard" || kind === "ranger") {
-          L("n", -6, b - 2, -9, b - 9, 3);
-          L(kind === "bard" ? "h" : "y", -6, b - 2, -9, b - 9, 2);
-          R("w", -9, b - 8, 1, 4);
-        } else star(7, b - 6, 1, "z");
-        break;
-      }
-      case "horn":
-      case "tusk":
-      case "tengu":
-      case "cyclops":
-        for (const j of [-1, 1]) if (kind !== "cyclops") horn(j);
-        if (kind === "cyclops") horn(1, 0);
-        if (kind === "tengu") trim(-3, b - 8, 6, 3, "r");
-        if (kind === "horn") gem();
-        break;
-      case "helm":
-      case "drake":
-      case "samurai":
-      case "fire": {
-        const col = kind === "fire" ? "R" : kind === "samurai" ? "I" : mid;
-        dome(col, kind === "samurai" ? "A" : light);
-        brim(8, col, kind === "fire" ? "y" : light);
-        for (const j of [-1, 1]) {
-          trim(j * 7 - 1, b, 3, 6, col);
-          R(light, j * 7 - 1, b, 1, 5);
-        }
-        if (h.includes("plume")) {
-          L("k", 0, b - 7, -5, b - 8, 4);
-          L("r", 0, b - 7, -5, b - 8, 3);
-          R("h", -6, b - 9, 5);
-          R("v", -8, b - 8, 2, 4);
-        }
-        if (kind === "samurai" || kind === "drake")
-          for (const j of [-1, 1]) {
-            L("j", 0, b - 1, j * 7, b - 7, 3);
-            L(kind === "drake" ? "C" : "y", 0, b - 1, j * 7, b - 7, 2);
-          }
-        gem();
-        break;
-      }
-      case "ninja":
-      case "band":
-      case "visor":
-        band(kind === "ninja" ? "V" : "r");
-        if (kind === "ninja") {
-          trim(-3 + f, b - 3, 6, 2, "L");
-          R("w", f - 2, b - 3, 3);
-        }
-        break;
-      case "pirate":
-      case "captain":
-        dome(kind === "pirate" ? "r" : "K", kind === "pirate" ? "h" : "N");
-        brim(8, kind === "pirate" ? "v" : "n", "Y");
-        if (kind === "captain")
-          for (const j of [-1, 1]) {
-            L("k", j * 5, b - 2, j * 10, b - 5, 4);
-            L("g", j * 4, b - 2, j * 10, b - 5);
-          }
-        if (!back) art([".www.", "wwwww", "wkwkw", ".w.w."], f - 2, b - 5);
-        break;
-      case "chef":
-        trim(-6, b - 4, 12, 4, "U");
-        for (const j of [-1, 1, 0]) {
-          let z = b - (j ? 5 : 7);
-          D("k", 5 * j, z, 4, 3);
-          D("w", 5 * j, z, 3, 2);
-        }
-        R("w", -6, b - 5, 13, 4);
-        R("L", -6, b, 12);
-        R("U", 1, b - 4, 1, 3);
-        break;
-      case "space":
-        D("k", 0, b, 10, 9);
-        D("U", 0, b, 9, 8);
-        if (!back) {
-          D("B", f, b, 7, 6);
-          D("G", f, b + 1, 6, 4);
-          D("C", f - 2, b - 3, 4, 1);
-          R("w", f - 4, b - 3, 3);
-          R("T", f, b + 4, 3);
-        }
-        trim(-9, b - 1, 2, 4, "r");
-        break;
-      case "halo":
-        D("j", 0, b - 9, 7, 2);
-        D("y", 0, b - 10, 7, 2);
-        D("g", 0, b - 10, 5, 1);
-        R("w", -3, b - 11, 5);
-        break;
-      case "hood":
-      case "cult":
-        for (const j of [-1, 1]) {
-          L("k", 0, b - 6, j * 7, b - 2, 5);
-          L(mid, 0, b - 6, j * 7, b - 2, 3);
-          L("k", j * 7, b - 2, j * 7, b + 5, 4);
-          L(mid, j * 7, b - 2, j * 7, b + 5, 2);
-          L(light, 0, b - 7, j * 7, b - 3);
-        }
-        if (back) {
-          D(mid, 0, b, 7, 6);
-          R(dark, -4, b + 4, 8);
-        }
-        if (kind === "cult") gem();
-        break;
-      case "straw":
-      case "west":
-      case "safari":
-        dome(kind === "west" ? "m" : "X", "y");
-        band(kind === "straw" ? "e" : "b");
-        brim(10, kind === "west" ? "m" : "X", "y");
-        if (kind === "west") gem();
-        break;
-      case "crown":
-        art(
-          [
-            "k.....k.....k",
-            "kgk..kyk..kgk",
-            "kygkkygykkgyk",
-            "kjyygyrgyyyjk",
-            "kggcgggggcggk",
-            ".kjyyyyyyyjk.",
-            "..kkkkkkkkk..",
-          ],
-          -6,
-          b - 7,
-        );
-        break;
-      case "twin":
-      case "bow":
-      case "petals":
-      case "maid":
-      case "circlet":
-      case "snow":
-        if (kind === "maid") {
-          for (let j = -3; j <= 3; j++) {
-            const z = b - 6 + round(j * j * 0.5);
-            D("A", 2 * j, z, 2);
-            D("w", 2 * j, z, 1);
-          }
-        } else if (kind === "circlet") {
-          band("g");
-          gem();
-        } else
-          for (const j of [-1, 1]) {
-            const x = j * 6;
-            if (kind === "twin") {
-              D("k", x, b - 5, 4);
-              D("P", x, b - 5, 3);
-              R("w", x - 2, b - 7, 3);
-            }
-            diamond(kind === "snow" ? "c" : "v", x, b - 2, 3, 3);
-            diamond(
-              kind === "snow" ? "l" : kind === "petals" ? "y" : "q",
-              x,
-              b - 2,
-              2,
-              2,
-            );
-            R("w", x - 1, b - 3, 2);
-          }
-        break;
-      case "nurse":
-        trim(-5, b - 6, 10, 5, "w");
-        L("r", 0, b - 5, 0, b - 2, 2);
-        R("r", -3, b - 4, 5, 2);
-        break;
-      case "clown":
-        for (const j of [-1, 1]) {
-          D("k", j * 7, b, 4);
-          D("r", j * 7, b, 3);
-          D("h", j * 7 - 1, b - 1, 1);
-        }
-        trim(-4, b - 8, 8, 4, "B");
-        brim(6, "c");
-        break;
-      case "cap":
-      case "cop":
-      case "school":
-        dome();
-        brim(8, dark, "L");
-        if (kind === "cop") gem();
-        break;
-      case "goggles":
-        band("b");
-        if (!back)
-          for (const j of [-1, 1]) {
-            trim(j * 3 - 2, b - 4, 4, 3, "C");
-            R("w", j * 3 - 1, b - 4, 2);
-          }
-        break;
-      case "pond":
-        D("G", 0, b - 5, 7, 2);
-        D("X", 0, b - 6, 6, 2);
-        R("y", -4, b - 7, 8);
-        break;
-      case "santa":
-        dome("r", "h");
-        brim(8, "w", "U");
-        D("w", -8, b - 4, 2);
-        break;
-      case "wolf":
-        for (const j of [-1, 1]) {
-          L("k", j * 5, b - 4, j * 7, b - 8, 4);
-          L("A", j * 5, b - 4, j * 7, b - 8, 2);
-        }
-        break;
-      case "wild":
-      case "torn":
-      case "gob":
-      case "count":
-        for (let j = 0; j < 3; j++) {
-          L("k", j * 4 - 6, b - 3, j * 4 - 3, b - 7, 3);
-          L(
-            kind === "wild" ? "w" : kind === "count" ? "N" : "G",
-            j * 4 - 6,
-            b - 3,
-            j * 4 - 3,
-            b - 7,
-            2,
-          );
-        }
-        break;
-    }
-  }
-
-  function accessory(type, x, b) {
-    G.save();
-    G.translate(x, b);
-    const handle = (top = -9, end = 5) => {
-      L("k", 0, top, 0, end, 3);
-      L("m", 0, top, 0, end);
-      R("g", 0, top + 2, 1, 3);
-    };
-    switch (type) {
-      case "axe":
-      case "hammer":
-      case "rake":
-      case "trident":
-      case "orb":
-      case "sceptre":
-      case "wand":
-      case "scythe":
-      case "spear":
-      case "club":
-        handle();
-        if (type === "club") {
-          trim(-2, -10, 5, 8, "b");
-          R("m", -1, -10, 2, 7);
-          for (let i = 0; i < 3; i++) R("U", i % 2 ? 2 : -2, -9 + i * 3, 2);
-        } else if (type === "hammer") {
-          trim(-4, -10, 9, 5, "A");
-          R("U", -4, -10, 8);
-          R("L", -3, -9, 3, 3);
-        } else if (type === "axe")
-          art(
-            [".kkk.k", "kUwkkk", "kUUUgg", "kULAAk", "kLAkkk", ".kkk.."],
-            -4,
-            -11,
-          );
-        else if (type === "spear")
-          art([".k.", "kwk", "kUk", "kLk", "kgk"], -1, -13);
-        else if (type === "scythe")
-          art(
-            [
-              "....kkkkk",
-              "..kkwwwwg",
-              ".kwULLkkk",
-              "kwLkkk...",
-              "kLk......",
-              "kk.......",
-            ],
-            -8,
-            -12,
-          );
-        else if (type === "rake" || type === "trident") {
-          for (let j = -1; j <= 1; j++) {
-            trim(j * 3, -11, 1, 4, type === "rake" ? "L" : "g");
-          }
-          R("g", -3, -7, 7);
-        } else if (type === "wand") {
-          star(0, -9, 4, "g");
-          diamond("y", 0, -9, 2, 2);
-          R("w", -1, -10, 2, 2);
-        } else {
-          D("k", 0, -9, 3);
-          D("g", 0, -9, 2);
-          D(type === "orb" ? "V" : "R", 0, -9, 1);
-          R("w", -1, -10);
-        }
-        break;
-      case "blade":
-      case "cutlass":
-      case "knife":
-      case "baton":
-      case "cucumber":
-      case "claw":
-        {
-          const u = type === "knife" || type === "claw" ? 5 : 9;
-          const c = type === "cucumber" ? "e" : type === "baton" ? "A" : "U";
-          L("k", 0, 0, -3, -u, 4);
-          L(c, 0, 0, -3, -u, 2);
-          L(c === "U" ? "w" : "T", -2, -3, -4, -u);
-          if (c === "U") R("g", -3, -2, 6, 2);
-          if (type === "cutlass") R("w", -3, -u - 2, 1, 3);
-          if (type === "claw") L("U", 2, 0, 0, -5);
-        }
-        break;
-      case "bow":
-        path(
-          "k",
-          [
-            [1, -9],
-            [-3, -5],
-            [-4, 0],
-            [-3, 4],
-            [1, 7],
-          ],
-          3,
-        );
-        path("g", [
-          [1, -9],
-          [-3, -5],
-          [-4, 0],
-          [-3, 4],
-          [1, 7],
-        ]);
-        R("U", 1, -8, 1, 15);
-        break;
-      case "lute":
-      case "harp":
-        L("k", 1, 0, -3, -8, 3);
-        L("g", 1, 0, -3, -8);
-        D("k", 1, -1, 4, 5);
-        D("Y", 1, -1, 3, 4);
-        D("d", 1, -2, 2);
-        R("y", 0, -6, 1, 8);
-        R("w", 2, -5, 1, 6);
-        break;
-      case "pan":
-      case "glass":
-        L("k", 0, 0, -2, -6, 3);
-        D("k", -2, -6, 4);
-        D(type === "pan" ? "A" : "C", -2, -6, 3);
-        R("l", -4, -8, 3);
-        if (type === "pan") D("y", -2, -6, 1);
-        break;
-      case "flag":
-        handle();
-        trim(-5, -9, 5, 4, "w");
-        D("r", -3, -8, 1);
-        break;
-      case "balloon":
-        L("w", 0, 1, -2, -10);
-        D("k", -2, -10, 4, 5);
-        D("r", -2, -10, 3, 4);
-        R("P", -4, -12, 2, 2);
-        break;
-      case "goblet":
-      case "potion":
-        trim(-1, -7, 3, 5, "l");
-        D("k", 0, -3, 3);
-        D(type === "potion" ? "T" : "v", 0, -3, 2);
-        R("w", -1, -4);
-        break;
-      case "fan":
-        for (let j = -2; j <= 2; j++) {
-          L("j", 0, 0, j * 2, -6 + abs(j), 2);
-          L(j % 2 ? "y" : "r", 0, -2, j * 2, -7 + abs(j), 2);
-        }
-        break;
-      case "star":
-      case "frost":
-        star(0, -4, 4, type === "star" ? "L" : "l");
-        diamond("C", 0, -4, 2, 2);
-        R("w", 0, -4);
-        break;
-      case "kit":
-      case "book":
-        trim(-3, -2, 7, 6, type === "kit" ? "w" : "J");
-        R("r", -2, 0, 5, 2);
-        R(type === "kit" ? "r" : "g", 0, -1, 2, 4);
-        break;
-      case "sack":
-        D("k", 0, 0, 5, 6);
-        D("X", 0, 0, 4, 5);
-        R("b", -2, -4, 5);
-        break;
-      case "bone":
-        art(["w.w", "www", ".U.", ".w.", ".U.", "www", "w.w"], -1, -6);
-        break;
-      case "gun":
-        trim(-5, -4, 6, 2, "A");
-        R("m", 0, -1, 2, 2);
-        break;
-      case "loaf":
-        art(
-          [".kkkkkk.", "kYiyiyYk", "kYXYXYXk", "kmaaaamk", ".kkkkkk."],
-          -3,
-          -3,
-        );
-        break;
-      case "tea":
-        art([".kwwwkU", ".kUUUkU", "kgwwwgk", "kkkkkkk"], -3, -4);
-        break;
-      case "toy":
-        diamond("r", 0, -5, 4, 4);
-        L("m", 0, -4, 0, 1);
-        star(0, -5, 2);
-        break;
-    }
-    G.restore();
-  }
-  function costumed(i) {
-    const [c, hair, kind, prop, ...extra] = outfits[i];
-    const has = (k) => extra.includes(k);
-    const [lo, mid, hi] = c,
-      [h0, h1, h2, h3] = locks[hair];
-    const small = has("child") || i === 20 || i === 25,
-      wide = has("giant"),
-      long = has("hair");
-    const skin = has("orc")
-      ? green[1]
-      : has("red") || has("tenguFace")
-        ? "R"
-        : has("undead")
-          ? "T"
-          : has("fur")
-            ? "A"
-            : i === 72
-              ? "e"
-              : i === 30 || i === 71
-                ? "W"
-                : i === 9
-                  ? "Z"
-                  : "s";
-    const b = y - 22 + (small ? 3 : 0) - (wide ? 2 : 0);
-    const float = has("wings") || has("fairy") || has("devil") || i === 43;
-    G.save();
-    if (float) G.translate(0, -2 - round(sin(beat) * 1.5));
-    const shift = round(1.5 * sin(beat) + v * 1.5);
-    const tail = () => {
-      for (let n = 0; n < 12; n++) {
-        let x = round((n * (shift - (side ? 4 : 0))) / 11),
-          w = side ? 4 : 6 + floor(n / 5);
-        const z = b + 6 + n;
-        R("k", x - w - 1, z, w * 2 + 3, 2);
-        R(long ? h0 : lo, x - w, z, w * 2 + 1);
-        R(long ? h2 : mid, x - w + 1, z, w - 1);
-        R(long ? h1 : hi, x + 1, z, 2);
-        if (!long && n === 10) R("g", x - w + 1, z, w * 2 - 1);
-      }
-    };
-    if (!back && (long || has("mantle"))) tail();
-    if (has("scarf"))
-      for (let j = 0; j < 2; j++) {
-        let z = b + 8 + j * 2;
-        L("k", -3, z, -12, z + shift + j * 2, 3);
-        L(j ? "v" : "r", -3, z, -12, z + shift + j * 2, 2);
-      }
-    if (float && i !== 43)
-      plumage(b + 10, has("fairy") ? "fairy" : has("devil") ? "devil" : kind);
-    for (let j of [-1, 1]) {
-      const x = side ? round(j * v * 4) : j * (wide ? 4 : 3);
-      shoe(
-        x,
-        -round(3 * max(0, j * (side && walk ? cos(sw) : v))),
-        side,
-        true,
-        2,
-      );
-    }
-    for (let n = 0; n < 15; n++) {
-      const z = b + 7 + n;
-      if (z > -4 + y) break;
-      const w =
-        (wide ? 7 : 5) + (has("robe") ? floor(n * 0.34) : 0) - (side ? 1 : 0);
-      const x = has("robe") ? round((shift * n) / 15) : 0;
-      R("k", x - w - 1, z, w * 2 + 3, 2);
-      R(lo, x - w, z, w * 2 + 1);
-      R(mid, x - w + 1, z, w * 2 - 2);
-      R(hi, x - w + 2, z, 2);
-      if (
-        (has("white") && n < 6) ||
-        (has("apron") && n > 2) ||
-        (has("coat") && abs(n - 4) < 5)
-      )
-        R("w", x - 3, z, 7);
-      if (has("robe")) R(hi, x + 1, z, 2);
-      if (has("robe") && n === 10) R("g", x - w + 1, z, 2 * w - 1);
-      if (n === 6 || n === 7) {
-        R("d", x - w, z, w * 2 + 1);
-        R("g", x + f - 1, z, 3);
-      }
-      if (has("plate") && n % 3 === 0 && n !== 6) R("U", x - w, z, w * 2);
-    }
-    if (back && (long || has("mantle"))) tail();
-    if (back && (has("tank") || has("bag") || has("water"))) {
-      trim(-4, b + 8, 9, 7, has("water") ? "G" : "m");
-      R("g", -3, b + 10, 7);
-      R("y", 0, b + 10, 2, 2);
-    }
-    const arm = (j) => {
-      const equip = j === (back ? 1 : -1),
-        a = side ? 0 : j * (wide ? 7 : 5),
-        x = side ? round(v * 3) + 2 : j * (wide ? 9 : 7),
-        z = b + 13 + round(j * v * 2) - round(act * (equip ? 4 : 1));
-      L("k", a, b + 9, x, z, 5);
-      L(mid, a, b + 9, x, z, 3);
-      L(hi, a - 1, b + 8, x - 1, z - 1);
-      if (has("plate")) {
-        D("k", a, b + 9, 3, 2);
-        D("L", a, b + 9, 2, 1);
-        R("l", a - 2, b + 8, 4);
-      }
-      if (equip && prop !== "fist")
-        accessory(prop, x + (side ? 4 : back ? 2 : -2), z);
-      hand(x, z, skin === "s" ? 1 : 0, false);
-    };
-    if (!side) arm(back ? -1 : 1);
-    if (has("scarf")) {
-      R("v", -5, b + 7, 11, 2);
-      R("r", -5, b + 7, 10);
-    } else if (!back) {
-      diamond("g", f, b + 8, 2, 2);
-      R(hi, f, b + 8);
-    }
-    const w = wide ? 9 : 7;
-    D("k", 0, b, w + 1, 7);
-    D(h0, 0, b, w, 6);
-    D(h1, -1, b - 1, w - 1, 5);
-    D(h2, -1, b - 3, w - 2, 3);
-    if (!back) {
-      D(has("skull") || i === 17 ? "n" : "f", f, b + 2, w - 1, 5);
-      D(has("skull") ? "K" : i === 17 ? "U" : skin, f, b + 2, w - 1, 4);
-      if (kind !== "skull" && !has("skull")) {
-        for (let j = -2; j < 3; j++) {
-          const a = j * 3 + (side ? -2 : 0);
-          L(h0, a, b - 3, a - 1, b + (j % 2 ? 0 : 1), 3);
-          L(h2, a, b - 4, a - 1, b + (j % 2 ? -1 : 0), 2);
-          R(h3, a - 1, b - 3, 2);
-        }
-        if (side) {
-          D(h1, -4, b, 4, 5);
-          D(h2, -5, b - 2, 2, 2);
-        }
-      }
-      if (has("ears"))
-        for (const j of side ? [-1] : [-1, 1]) {
-          L("k", j * 6, b + 2, j * 10, b, 3);
-          L(skin, j * 6, b + 2, j * 10, b, 2);
-        }
-      if (kind === "cyclops") {
-        D("w", 0, b + 2, 4, 3);
-        D("d", f, b + 2, 2);
-        R("r", f, b + 3, 2);
-        R("w", f, b + 1);
-        if (shut) R(skin, -4, b, 9, 4);
-      } else
-        for (const x of side ? [4] : [-4, 2]) {
-          if (has("glasses")) {
-            D("k", x, b + 2, 3);
-            D("l", x, b + 2, 2);
-          }
-          if (shut) R("k", x, b + 3, 3);
-          else if (has("patch") && x < 0) {
-            D("k", x, b + 2, 2);
-            L("k", x, b + 2, x + 4, b - 2);
-          } else {
-            R("k", x, b + 1, 2, 4);
-            R(
-              has("skull") || has("orc") || i === 9 || i === 30 ? "r" : "c",
-              x,
-              b + 3,
-              2,
-              2,
-            );
-            R("w", x, b + 1);
-            R("k", x + 1, b + 4);
-            if (long || small) R("H", x + (x < 0 ? -1 : 1), b + 5, 2);
-          }
-          if (has("orc") || i === 9 || has("fur"))
-            L("k", x + (x < 0 ? -1 : 2), b, x + 1, b + 1);
-        }
-      R("d", f - 1, b + 5, 2);
-      if (i === 100 || i === 101) R("P", f - 1, b + 6, 2);
-      if (i === 17) {
-        for (let q of side ? [4] : [-3, 3]) {
-          D("k", q, b + 2, 2);
-          R("V", q, b + 2);
-        }
-        R("k", f - 3, b + 5, 7, 2);
-      }
-      if (i === 17 || has("skull"))
-        for (let j = -2; j <= 2; j += 2) R("w", f + j, b + 5, 1, 2);
-
-      if (has("beard")) {
-        D(h1, f, b + 7, 5, 3);
-        D(h2, f - 1, b + 7, 4, 2);
-        R(h3, f - 3, b + 5, 6, 2);
-        R("f", f - 1, b + 5, 3);
-        R(h3, f - 2, b + 9, 3);
-      }
-      if (has("mask")) {
-        R("K", -5 + f, b + 5, 11, 2);
-        R("A", -4 + f, b + 5, 4);
-      }
-      if (has("orc") || has("red") || i === 30 || i === 42) {
-        R("d", f - 3, b + 5, 7, 2);
-        R("w", f - 3, b + 4, 1, 3);
-        R("w", f + 2, b + 4, 1, 3);
-      }
-      if (has("tenguFace")) {
-        L("v", f, b + 4, f + 5, b + 5, 3);
-        R("h", f, b + 3, 6);
-      }
-      if (i === 40) D("r", f, b + 4, 1);
-      if (i === 72) R("Y", f - 2, b + 5, 6, 2);
-    } else {
-      R(h3, -4, b - 4, 6);
-      R(h1, -4, b + 2, 8, 2);
-    }
-    hat(
-      kind,
-      b -
-        ([
-          "space",
-          "wolf",
-          "crown",
-          "clown",
-          "ninja",
-          "bow",
-          "twin",
-          "snow",
-          "circlet",
-          "band",
-          "petals",
-          "visor",
-          "horn",
-        ].includes(kind)
-          ? 0
-          : 1),
-      extra,
-      c,
-    );
-    if (
-      (kind === "wizard" ||
-        kind === "witch" ||
-        kind === "helm" ||
-        kind === "fire" ||
-        kind === "samurai" ||
-        kind === "drake") &&
-      !back
-    ) {
-      R("g", f - 1, b - 2, 3);
-      R(kind === "wizard" ? "E" : "r", f, b - 3, 1, 2);
-    }
-    if (has("devil")) for (let j of [-1, 1]) hornTip(j, b);
-    arm(back ? 1 : -1);
-    G.restore();
-  }
-  function hornTip(j, b) {
-    L("r", j * 7, b - 2, j * 9, b - 6, 2);
-  }
-
-  // Creature families share joint motion. Silhouettes, ear shapes, tails and markings vary by species.
-  const ball = (x, z, a, b, c, d, light) => {
-    D("k", x, z, a, b);
-    D(c, x, z, a - 1, b - 1);
-    D(d, x - 1, z - 1, max(0, a - 2), max(0, b - 2));
-    if (light)
-      R(light, x - floor(a * 0.55), z - b + 2, max(1, floor(a * 0.72)));
-  };
-  function peepers(x, z, w = 3, col = "B") {
-    if (back) return;
-    for (const j of side ? [1] : [-1, 1]) {
-      const u = x + j * w;
-      if (shut) {
-        R("k", u - 1, z, 3);
-        continue;
-      }
-      R("k", u - 1, z - 2, 3, 4);
-      R(col, u, z, 2);
-      R("w", u - 1, z - 2);
-    }
-  }
-  const coat = {
-    15: "mYyi",
-    19: "ALww",
-    27: "kIBw",
-    28: green,
-    47: "LUwZ",
-    48: "KALU",
-    58: "oYyi",
-    59: "LUwP",
-    82: "LlwC",
-    83: "dbmX",
-    84: "QHPF",
-    85: "LUwi",
-    86: "bmoX",
-    96: green,
-    97: "aoYi",
-    98: "ambX",
-    99: "mXYi",
-  };
-  function animal(i) {
-    const [dark, mid, lit, tint] = coat[i];
-    const pony = i === 47 || i === 82,
-      quad = pony || [15, 48, 84, 85, 97, 98].includes(i),
-      bird = [27, 58, 86].includes(i);
-    const small = [58, 99].includes(i);
-    const hop = i === 28 || i === 59,
-      flap = i === 86 || i === 82;
-    const jump =
-      hop && walk
-        ? round(5 * max(0, sin(sw)))
-        : flap
-          ? 3 + round(sin(beat) * 1.8)
-          : 0;
-    const z = y - jump - (small ? 6 : pony ? 11 : 8),
-      a = quad && side ? 9 : small ? 6 : i === 83 ? 8 : 7;
-    const wag = round(3 * sin(beat * 1.7));
-    const x = side ? (quad ? 6 : 2) : 0,
-      b = z - (pony ? 9 : quad && side ? 4 : small ? 4 : 7);
-    const tail = () => {
-      let start = side ? -6 : 0,
-        tip = side ? -13 : -8;
-      if (i === 84) {
-        D("Q", start - 2, z, 2);
-        R("P", start - 3, z, 3);
-        R("Q", start - 4, z + 1, 1, 3);
-      } else if (i === 59 || i === 85) ball(start - 1, z, 3, 3, "U", "w");
-      else if (i === 15 || i === 98) {
-        path(
-          "k",
-          [
-            [start, z],
-            [tip, z - 2],
-            [tip + 1 + wag, z - 7],
-          ],
-          4,
-        );
-        path(
-          mid,
-          [
-            [start, z],
-            [tip, z - 2],
-            [tip + 1 + wag, z - 7],
-          ],
-          2,
-        );
-        R("i", tip + wag, z - 8, 2, 2);
-      } else if (quad || i === 96) {
-        let end = z + wag - (pony ? -3 : 3),
-          m = pony ? tint : mid;
-        L("k", start, z, tip, end, 7);
-        L(m, start, z, tip, end, 5);
-        L(pony ? "l" : lit, start, z - 1, tip, end - 1, 2);
-        L("k", tip, end, tip - 3, end - 2, 4);
-        L("i", tip, end, tip - 3, end - 2, 2);
-      }
-    };
-    if (side) tail();
-    if (!side && !back && (i === 97 || i === 48 || i === 15 || i === 98))
-      tail();
-    if (flap) plumage(z - 2, i === 86 ? "owl" : "pony");
-    for (const j of [-1, 1])
-      for (const h of side && quad ? [-1, 1] : [1]) {
-        const u =
-          (quad && side ? j * 5 : j * 4) + round(side ? v * h * j * 2 : 0);
-        const r = -jump - round(max(0, v * j * h) * 3);
-        if (!small) {
-          L("k", u, r - 2, u, z + 1, 5);
-          L(h < 0 ? dark : mid, u, r - 2, u, z + 1, 3);
-        }
-        trim(u - 2, r - 3, 4, 2, bird ? "Y" : pony ? "A" : lit);
-      }
-    ball(0, z, a, small ? 5 : quad ? 6 : 8, dark, mid, lit);
-    if (!back && !quad) D(i === 28 ? "y" : "i", f, z + 2, 4, 4);
-    if (i === 85)
-      for (let j = 0; j < 7; j++)
-        D(j % 2 ? "U" : "w", round(a * 0.8 * cos(j)), z + round(4 * sin(j)), 3);
-    if (i === 96)
-      for (let j = 0; j < 4; j++) diamond("r", -7, z + 1 - j * 4, 3, 3);
-    if (!quad && i !== 86)
-      for (const s of side ? [-1] : [-1, 1]) {
-        const ax = side ? -2 : s * 6;
-        L("k", ax, z - 1, ax + s * 2, z + 2 + round(v * 2 * s), 4);
-        L(mid, ax, z - 1, ax + s * 2, z + 2 + round(v * 2 * s), 2);
-      }
-    const ear = i === 19 || i === 85 ? "K" : dark;
-    for (const j of [-1, 1]) {
-      let e = x + j * 5 - (side ? 3 : 0);
-      if (i === 59) {
-        let tip = e + j * 2 + round(sin(beat + j) * 1.5);
-        L("k", e, b - 3, tip, b - 12, 5);
-        L("w", e, b - 3, tip, b - 12, 3);
-        L("P", e, b - 4, tip, b - 10);
-      } else if ([19, 83, 85, 99].includes(i))
-        ball(e, b - 5, 4, 4, ear, i === 19 ? "K" : i === 85 ? "m" : "P");
-      else if (!bird && i !== 28 && i !== 96) {
-        P("k", [
-          [e - 4, b - 2],
-          [e + j * 2, b - 10],
-          [e + 4, b - 1],
-        ]);
-        P(i === 97 ? "K" : "P", [
-          [e - 2, b - 3],
-          [e + j * 2, b - 8],
-          [e + 2, b - 2],
-        ]);
-      }
-    }
-    ball(x, b, small ? 7 : 8, 7, dark, lit, lit === "w" ? "l" : "i");
-    if (i === 28)
-      for (let j of [-1, 1]) {
-        ball(x + 4 * j, b - 4, 4, 4, mid, "w");
-        if (!back) D("k", x + 4 * j + f, b - 4, 1);
-      }
-    if (i === 98)
-      for (let j of [-1, 1]) {
-        let q = x + j * 7;
-        L("k", q, b - 3, q + j, b + 1 + round(v * j), 5);
-        L("b", q, b - 3, q + j, b + 1 + round(v * j), 3);
-      }
-    if (i === 58) art([".Y.", "YgY", "ggg"], x - 1, b - 8);
-    if (pony) {
-      for (let j = 0; j < 3; j++) D(tint, x - 5 + j * 2, b - 4, 3);
-      if (i === 47) {
-        L("k", x + f, b - 4, x + f + 2, b - 12, 3);
-        L("g", x + f, b - 4, x + f + 2, b - 12, 2);
-        R("w", x + f + 1, b - 10, 1, 4);
-      }
-    }
-    if (back) {
-      tail();
-      return;
-    }
-    let q = x + f;
-    if (i === 28) {
-      R("k", q - 3, b + 2, 7);
-      R("q", q - 1, b + 3, 3);
-      return;
-    }
-    if (i === 85) D("b", q, b + 1, 5, 5);
-    if (i === 48 || i === 97 || i === 15 || i === 96 || i === 98) {
-      for (const j of [-1, 1]) {
-        const u = q + 4 * j;
-        L(i === 15 ? "m" : dark, u, b - 4, u + j * 2, b - 2, 2);
-      }
-      if (i === 15) R("m", q - 1, b - 5, 2, 3);
-      if (i === 96) {
-        D(green[2], q + f, b + 2, 5, 3);
-        R("k", q + f - 3, b + 3, 7);
-        R("w", q + f - 2, b + 4);
-        R("w", q + f + 2, b + 4);
-      }
-    }
-    for (const j of side ? [1] : [-1, 1]) {
-      if (i === 19) D("K", q + 3 * j, b, 3);
-      if (bird || i === 48 || i === 97) D("i", q + 3 * j, b + 1, 3, 4);
-      if (i === 86) {
-        D("y", q + j * 4, b, 3);
-        L("d", q + j, b - 2, q + 6 * j, b - 4, 2);
-      }
-      if (i === 15 || i === 99) {
-        R("P", q + 4 * j - 1, b + 2, 3);
-        R("b", q + 6 * j, b + 3, 2);
-      }
-    }
-    if (i !== 96 && !bird) {
-      D(i === 84 ? "Q" : "i", q + f, b + 3, 4, 2);
-      if (i === 84) {
-        R("P", q + f - 3, b + 2, 7, 3);
-        R("d", q + f - 2, b + 3);
-        R("d", q + f + 2, b + 3);
-      } else {
-        R("k", q + f - 1, b + 2, 3, 2);
-        if (i === 98) R("q", q + f, b + 4, 2, 2);
-      }
-    } else if (bird) diamond("Y", q + f, b + 3, 3, 2);
-    peepers(q, b, i === 86 ? 4 : 3, i === 48 ? "g" : "c");
-    if (i === 15) (R("r", x - 4, b + 6, 9, 2), R("y", x, b + 7, 2, 2));
-  }
-  function giant(i) {
-    const robot = i === 12,
-      statue = i === 90,
-      mummy = i === 55,
-      b = round(y * 1.5) + round(sin(beat));
-    const [a, c, h] = robot ? "ALU" : statue ? "NAL" : mummy ? "LYi" : "dbm";
-    if (statue) {
-      for (const j of [-1, 1]) {
-        P("k", [
-          [j * 4, b - 12],
-          [j * 11, b - 24],
-          [j * 17, b - 26],
-          [j * 15, b - 11],
-        ]);
-        P("A", [
-          [j * 6, b - 13],
-          [j * 12, b - 23],
-          [j * 16, b - 25],
-          [j * 14, b - 13],
-        ]);
-        L("N", j * 10, b - 17, j * 15, b - 23, 2);
-      }
-    }
-    for (const j of [-1, 1]) {
-      const x = side ? round(j * v * 4) : j * 5,
-        z = -round(max(0, v * j) * 3);
-      trim(x - 3, z - 8, 6, 7, a);
-      trim(x - 3, z - 4, 7, 3, c);
-      R(h, x - 2, z - 4, 4);
-    }
-    trim(-7, b - 18, 15, 12, a);
-    trim(-6, b - 17, 13, 8, c);
-    R(h, -5, b - 17, 10, 2);
-    diamond("k", f, b - 13, 4, 4);
-    diamond(robot ? "c" : "G", f, b - 13, 3, 3);
-    diamond(sin(beat) > 0.2 ? "E" : "C", f, b - 13, 2, 2);
-    if (mummy)
-      for (let n = 0; n < 5; n++)
-        L("U", -6, b - 18 + n * 2, 6, b - 16 + n * 2, 2);
-    if (robot) {
-      L("k", 0, b - 26, 0, b - 32, 2);
-      D("r", 0, b - 32, 2);
-      R("y", 0, b - 33);
-    }
-    if (statue)
-      for (const j of [-1, 1]) L("K", j * 6, b - 25, j * 8, b - 31, 3);
-    trim(-7, b - 28, 15, 10, a);
-    R(c, -7, b - 28, 14, 9);
-    R(h, -6, b - 28, 11, 2);
-    if (i === 29) {
-      R("m", 0, b - 26, 6);
-      L("d", -4, b - 28, -2, b - 25);
-      R("d", 2, b - 28, 1, 3);
-      R("a", -4, b - 20, 7);
-    }
-    if (!back) {
-      trim(f - 5, b - 24, 10, 3, "k");
-      for (const j of side ? [1] : [-1, 1])
-        R(
-          robot ? "E" : mummy ? "g" : "h",
-          f + 3 * j - 2,
-          b - 24,
-          3,
-          shut ? 1 : 2,
-        );
-    }
-    if (mummy) {
-      L("i", -7, b - 27, 7, b - 25, 2);
-      L("w", -6, b - 20, 6, b - 22, 2);
-      L("i", -6, b - 25, -10, b - 14 + v * 2, 2);
-    }
-    for (const j of side ? [-1] : [-1, 1]) {
-      const x = (side ? -3 : j * 10) + round(side ? v * 4 : 0),
-        z = b - 10 + round(j * v * 3);
-      trim(x - 3, b - 18, 7, 7, a);
-      R(h, x - 3, b - 18, 6, 2);
-      trim(x - 3, z - 3, 7, 7, c);
-      R(h, x - 2, z - 3, 5, 2);
-      R(a, x - 2, z + 1, 1, 3);
-      R(a, x + 1, z + 1, 1, 3);
-    }
-  }
-  function swarm(i) {
-    const bat = i === 26,
-      bee = i === 52,
-      fly = bat || bee || i === 95,
-      crab = i === 88,
-      bug = i === 93;
-    const b = y - (fly ? 16 : 8) + round(sin(beat) * (fly ? 2 : 1)),
-      w = round(sin(t * 15) * 4);
-    for (const j of [-1, 1]) {
-      if (bat) {
-        const pts = [
-          [j * 3, b],
-          [j * 8, b - 6 + w],
-          [j * 16, b - 7 + w],
-          [j * 13, b + w + 2],
-          [j * 9, b - 1 + w],
-          [j * 6, b + 3],
-        ];
-        P("k", pts);
-        P(
-          "V",
-          pts.map(([x, z]) => [x * 0.88, z + 1]),
-        );
-        L("n", j * 8, b - 5 + w, j * 12, b + w + 1, 2);
-      } else if (bee) {
-        ball(j * 5, b - 5 + w, 5, 5, "C", "l", "w");
-      } else if (!fly)
-        for (let n = 0; n < 3; n++) {
-          let x = j * (10 + n),
-            z = b - 4 + n * 4 + round(sin(beat * 2 + n + j) * 1.6);
-          path(
-            "k",
-            [
-              [j * 3, b + n],
-              [x, z],
-              [x + j * 2, z + 4],
-            ],
-            3,
-          );
-          path(crab ? "R" : "A", [
-            [j * 3, b + n],
-            [x, z],
-            [x + j * 2, z + 4],
-          ]);
-        }
-      if (crab) {
-        const z = b - 7 + round(j * sin(beat) * 2);
-        ball(j * 10, z, 4, 4, "R", "h");
-        R("k", j * 10 - 1, z - 4, 2, 3);
-      }
-      if (bat || bee) {
-        L("k", j * 3, b - 4, j * 5, b - 9, bat ? 4 : 2);
-        R(bee ? "Y" : "Z", j * 5 - 1, b - 9, 2, 2);
-      }
-    }
-    const c = bee ? "Y" : crab || bug ? "R" : i === 95 ? "U" : "N",
-      h = bee ? "y" : crab || bug ? "h" : i === 95 ? "w" : "A";
-    ball(0, b, 8, crab ? 6 : 8, c, h, "w");
-    if (bee) for (let n of [-3, 2]) R("k", n, b - 6, 2, 11);
-    if (bug) {
-      R("k", 0, b - 7, 1, 13);
-      for (const j of [-1, 1]) for (let a of [-3, 2]) D("k", j * 4, b + a, 1);
-    }
-    if (i === 92) {
-      L("k", f, b - 5, f, b - 14, 4);
-      for (let j of [-1, 1]) L("k", f, b - 13, f + j * 3, b - 16, 3);
-      R("L", f - 1, b - 14, 1, 6);
-    }
-    if (back) return;
-    if (i === 95) {
-      const x = round(2 * sin(beat)) + f;
-      D("r", x, b, 5, shut ? 1 : 5);
-      D("k", x, b, 3, shut ? 1 : 4);
-      R("w", x - 2, b - 2, 2, 2);
-      return;
-    }
-    if (!crab) D(bee ? "Y" : "K", f, b + (bug || i === 92 ? 4 : 2), 6, 4);
-    peepers(f, b + (bug || i === 92 ? 4 : 2), 3, bat ? "R" : "C");
-    if (bat || i === 50) {
-      R("w", f - 2, b + 4, 1, 2);
-      R("w", f + 2, b + 4, 1, 2);
-    }
-  }
-  function strange(i) {
-    let b = y - 10 + round(sin(beat));
-    if (i === 49) {
-      trim(-9, b + 1, 19, 8, "b");
-      R("m", -8, b + 2, 16, 4);
-      const open = round(2 + max(0, sin(beat)) * 5);
-      trim(-9, b - open, 19, open + 3, "k");
-      if (!back) {
-        for (let j = -7; j < 9; j += 4) {
-          diamond("w", j, b + 1, 1, 2);
-          diamond("w", j, b - open + 1, 1, 2);
-        }
-        if (open > 4) R("r", -2, b, 5, 6);
-        peepers(f, b - open + 2, 3, "r");
-      }
-      trim(-9, b - open - 5, 19, 5, "b");
-      R("Y", -9, b - open - 2, 19, 2);
-      for (const j of [-1, 1]) R("g", j * 7, b - open - 5, 2, 5);
-      trim(-2, b - open - 2, 5, 4, "g");
-      R("d", 0, b - open - 1, 1, 2);
-      return;
-    }
-    if (i === 87) {
-      b -= 4;
-      const x = side ? 4 : 0,
-        fin = side ? -9 : round(sin(beat) * 3);
-      diamond("B", fin, b + round(sin(beat) * 3), 5, 7);
-      diamond("C", fin, b + round(sin(beat) * 3), 4, 5);
-      ball(0, b, 10, 7, "c", "C", "l");
-      D("l", 1, b + 3, 6, 2);
-      L("B", -2, b - 6, 3, b - 9, 3);
-      if (!back) {
-        peepers(x, b);
-        R("P", x + f - 1, b + 2, 3);
-      } else {
-        diamond("B", fin, b + 1, 6, 4);
-        diamond("C", fin, b + 1, 5, 3);
-        R("l", fin - 2, b, 5);
-      }
-      return;
-    }
-    if (i === 89) {
-      for (let j of [-1, 1])
-        ball(j * 6, b + 6 - round(j * v * 2), 3, 3, "G", "e");
-      ball(0, b, 10, 8, "G", green[1], green[2]);
-      diamond("G", 0, b - 3, 4, 4);
-      R("y", -9, b + 3, 18, 2);
-      if (!back) {
-        ball(f * 3, b + 2, 6, 5, "e", green[2]);
-        peepers(f * 3, b + 3);
-      }
-      return;
-    }
-    if ([14, 53, 94].includes(i)) {
-      const c = i === 53 ? "r" : i === 14 ? "U" : "C",
-        h = i === 53 ? "h" : i === 14 ? "w" : "l";
-      b -= i === 53 ? 2 : 7;
-      for (let j = -2; j <= 2; j++) {
-        const x = j * 3 + round(2 * sin(t * 5 + j)),
-          z = b + 9 + round(2 * cos(t * 5 + j));
-        L("k", j * 3, b + 1, x, z, 5);
-        L(c, j * 3, b + 1, x, z, 3);
-        R(h, x - 1, z - 1, 2);
-      }
-      ball(0, b, 9, 8, c, h, "w");
-      if (i === 94) {
-        R("V", -9, b + 4, 18, 2);
-        R("Z", -8, b + 4, 15);
-      }
-      if (!back) {
-        peepers(f, b + 1);
-        if (i === 53) ball(f, b + 4, 3, 2, "v", "P");
-        else R("q", f - 1, b + 3, 2);
-      }
-      return;
-    }
-    if (i === 54) {
-      for (let j of [-1, 0, 1]) {
-        let x = j * 5 + round(sin(beat * 2 + j) * 2),
-          z = b - 12 + abs(j) * 5 + round(3 * sin(beat * 3 + j));
-        P("v", [
-          [j * 5 - 5, b + 1],
-          [x, z - 3],
-          [j * 5 + 5, b + 2],
-        ]);
-        P("h", [
-          [j * 5 - 4, b + 2],
-          [x, z],
-          [j * 5 + 4, b + 2],
-        ]);
-      }
-      ball(0, b + 1, 9, 9, "R", "O");
-      D("y", 0, b + 4, 6, 5);
-      peepers(f, b + 3);
-      return;
-    }
-    for (const j of [-1, 1])
-      ball(j * 4, b + 6 - round(j * v * 2), 3, 3, "b", "m");
-    if (i === 57) {
-      ball(0, b + 1, 8, 8, "L", "w");
-      R("r", -7, b - 5, 14, 3);
-      R("v", 3, b - 4, 3, 6);
-      ball(0, b - 10, 7, 6, "U", "w");
-      trim(-5, b - 19, 10, 4, "B");
-      trim(-7, b - 16, 14, 1, "c");
-      peepers(f, b - 9);
-      if (!back) R("Y", f, b - 8, 5);
-      return;
-    }
-    if (i === 56) {
-      for (const j of [-1, 1]) {
-        const z = b - 5 + round(sin(beat + j) * 3);
-        L("k", j * 8, b, j * 8, z, 6);
-        L(green[1], j * 8, b, j * 8, z, 4);
-        R("G", j * 8 - 2, b, 5, 2);
-      }
-      ball(0, b - 2, 6, 10, "G", green[1], green[2]);
-      D("q", 2, b - 12, 3);
-      D("g", 2, b - 12, 1);
-      peepers(f, b - 2);
-      return;
-    }
-    if (i === 18) {
-      ball(0, b, 7, 7, "X", "i");
-      ball(0, b - 8, 11, 7, "v", "r");
-      R("i", -9, b - 5, 18, 2);
-      for (let j of [-1, 0, 1]) D("w", j * 7, b - 10 + abs(j) * 2, 2);
-      peepers(f, b + 1);
-      return;
-    }
-    if (i === 91) {
-      ball(0, b, 7, 8, "m", "X", "y");
-      for (let j of [-1, 0, 1]) {
-        let x = j * 7 + round(2 * sin(beat + j));
-        L("G", 0, b - 6, x, b - 15 + 3 * abs(j), 6);
-        L(green[2], 0, b - 6, x, b - 15 + 3 * abs(j), 3);
-      }
-      peepers(f, b);
-      if (!back) D("d", f, b + 3, 2);
-      return;
-    }
-  }
-  function creature(i) {
-    if (coat[i]) animal(i);
-    else if ([12, 29, 55, 90].includes(i)) giant(i);
-    else if ([26, 50, 52, 88, 92, 93, 95].includes(i)) swarm(i);
-    else strange(i);
-  }
-
-  // Spell layers use the separate H palette, leaving the costume and base bounds intact.
   const enchanted = new Set([
     1, 2, 9, 11, 22, 23, 30, 33, 41, 43, 45, 46, 47, 62, 71, 77, 82, 94,
   ]);
-  let still = false,
-    blessing = -Infinity;
+  let blessing = -Infinity;
   function grimoire(a, z, s) {
     art(
       [
@@ -2502,7 +5064,7 @@ const FieldArt = ((player) => {
       let x = j * round(11 + 2 * sin(s * 4 + j)),
         z = -15 + round(4 * sin(s * 3 + j));
       if (j === 1 && (i === 2 || i === 23 || i === 22 || i === 62))
-        grimoire(side ? -10 : 11, z + 2, s);
+        grimoire(11, z + 2, s);
       else jewel(x, z, 2);
     }
     glitter(0, -13, s * 0.9, 10, 16, "E");
@@ -2517,38 +5079,43 @@ const FieldArt = ((player) => {
     aura(i, s, 0.95);
     g.restore();
   }
-  const chosen = [0, 1, 23, 13, 51, 16];
-  function paint(g, i, sec, d, moving, special = 0, quiet = false) {
-    G = g;
-    g.save();
-    side = d === "l" || d === "r";
-    back = d === "u";
-    walk = moving;
-    cast = special > 0;
-    still = quiet;
-    if (d === "l") g.scale(-1, 1);
-    id = chosen.indexOf(i);
-    t = sec;
-    p.k = "#171934";
-    sw = t * tau * ([1.64, 1.39, 1.28, 1, 1, 1.2][id] || 1.5 + (i % 4) * 0.08);
-    beat = t * 3.35 + (id >= 0 ? id : i);
-    v = walk ? sin(sw) : 0;
-    ph = special;
-    act = pulse(ph, 0.04, 0.8);
-    hit = id === 0 ? max(0, 1 - abs(ph - 0.34) * 6) : 0;
-    y = (walk ? -round(abs(v) * 1.48) : sin(beat) > 0.52 ? -1 : 0) + round(hit);
-    f = side ? 2 : 0;
-    shut = (t + 0.47 + (id >= 0 ? id : i) * 0.68) % 3.35 < 0.14;
-    if (id < 0) {
-      if (outfits[i]) costumed(i);
-      else creature(i);
-    } else if (id < 3) person();
-    else if (id === 3) slime();
-    else if (id === 4) snake();
-    else dragon();
-    if (!quiet && enchanted.has(i)) aura(i, sec, act);
-    g.restore();
+  const first = [0, 1, 23, 13, 51, 16];
+  const initialSkills = [
+    "暁の一閃",
+    "星灯りの舞",
+    "星の魔導書",
+    "水晶のしずく",
+    "翡翠の牙",
+    "星雲の息",
+  ];
+  const fieldCatalog = roster.map(([i, key, name]) => ({
+    id: i,
+    key,
+    name: i === 23 ? "王宮僧侶" : name,
+    skill: indexById.get(i)?.skill || initialSkills[first.indexOf(i)],
+  }));
+  const direction = { d: "front", u: "back", l: "left", r: "right" };
+  function paint(
+    g,
+    i,
+    sec,
+    d = "d",
+    moving = false,
+    special = 0,
+    quiet = false,
+  ) {
+    const dir = direction[d] || "front";
+    const mode = moving
+      ? "walk"
+      : special > 0 && !quiet && dir !== "back"
+        ? "cast"
+        : "idle";
+    const time = mode === "cast" ? min(0.999999, special) * 2.4 : sec;
+    const n = first.indexOf(i);
+    if (n >= 0) originals(g, n, 0, 0, time, mode, dir);
+    else renderActor(g, i, 0, 0, time, mode, dir);
   }
+
   // Cache native-resolution poses. World placement and camera movement are still done every frame.
   const frames = new Map();
   function draw(
@@ -2574,15 +5141,13 @@ const FieldArt = ((player) => {
     const age = ms * 0.001 + seed;
     const tick = floor(age * (moving ? 24 : 16));
     const sec = tick / (moving ? 24 : 16);
-    const phase = sec % (8.4 + (i % 4) * 0.8);
+    const phase =
+      sec % ((enchanted.has(i) || boss || i === 0 ? 10 : 15) + (i % 5) * 0.85);
     const special =
-      !quiet &&
-      !moving &&
-      (enchanted.has(i) || i === 16 || i === 0) &&
-      phase < 2.4
+      !quiet && !moving && d !== "u" && !title && !world && phase < 2.4
         ? phase / 2.4
         : 0;
-    const key = [i, d, +moving, +!!quiet, seed].join("/");
+    const key = [i, d, +moving, +!!special, seed].join("/");
     let frame = frames.get(key);
     if (!frame) {
       if (frames.size >= 72) frames.delete(frames.keys().next().value);
@@ -2689,6 +5254,7 @@ const FieldArt = ((player) => {
     }
   }
   return {
+    catalog: fieldCatalog,
     draw,
     paint,
     party,

@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#101a33" />
+    <meta name="robots" content="noindex" />
+    <title>星灯りの冒険者たち｜ドット王国の冒険</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --gold: #ffe3a1;
+        --navy: #101a33;
+        --line: #394a69;
+      }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(ellipse at top, #23355e, transparent 620px), #0a1226;
+        color: #f7f6ee;
+        min-height: 100svh;
+        font:
+          14px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          "Hiragino Sans",
+          "Yu Gothic",
+          sans-serif;
+      }
+      main {
+        max-width: 1064px;
+        margin: 0 auto;
+        padding: calc(14px + env(safe-area-inset-top)) 15px
+          calc(20px + env(safe-area-inset-bottom));
+      }
+      header,
+      .row,
+      nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      header {
+        margin: 0 1px 16px;
+      }
+      h1 {
+        font-size: clamp(19px, 4vw, 24px);
+        letter-spacing: 0.06em;
+        margin: 1px 0;
+        color: #fff4d2;
+      }
+      small {
+        font-size: 11px;
+        color: var(--gold);
+        font-weight: 700;
+        letter-spacing: 0.16em;
+      }
+      a {
+        color: #ffedbe;
+        font-weight: 700;
+        font-size: 13px;
+        text-underline-offset: 5px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        border: 1px solid var(--line);
+        background: #1a2b4a;
+        min-height: 40px;
+        border-radius: 9px;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button {
+        padding: 6px 9px;
+        font-weight: 650;
+        transition: background 0.12s;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #8deaff;
+        outline-offset: 2px;
+      }
+      button[aria-pressed="true"] {
+        background: #ffda8c;
+        color: #362739;
+        border-color: #fff4c5;
+        box-shadow: inset 0 -3px #e6a852;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      canvas {
+        display: block;
+        image-rendering: pixelated;
+      }
+      #screen {
+        width: 100%;
+        background: #27406c;
+      }
+      #feature {
+        border: 1px solid #9e885d;
+        box-shadow: 0 5px 22px #030c2380;
+        border-radius: 14px;
+        background: #14223f;
+        overflow: hidden;
+      }
+      #badge {
+        padding: 10px 12px 9px;
+        min-height: 52px;
+      }
+      #name {
+        font-size: 18px;
+        letter-spacing: 0.04em;
+        font-weight: bold;
+      }
+      #skill {
+        font-size: 13px;
+        color: var(--gold);
+        font-weight: bold;
+      }
+      #serial,
+      #total {
+        font:
+          600 12px ui-monospace,
+          monospace;
+        color: #9ddbdc;
+      }
+      #serial {
+        margin-right: 6px;
+      }
+      #stage {
+        position: relative;
+      }
+      #stage button {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        background: #09172caa;
+        border-color: #ffeabb85;
+        color: #fff0c0;
+        font-size: 21px;
+        width: 36px;
+        padding: 0;
+      }
+      #prev {
+        left: 8px;
+      }
+      #next {
+        right: 8px;
+      }
+      .controls {
+        padding: 10px;
+        display: grid;
+        gap: 8px;
+      }
+      .controls button {
+        flex: 1;
+        padding: 4px;
+        white-space: nowrap;
+      }
+      #motion {
+        border-top: 1px solid #304363;
+      }
+      #motion button {
+        font-size: 14px;
+      }
+      #motion #pause {
+        flex: 0.85;
+      }
+      #arrow {
+        font-size: 13px;
+      }
+      #arrow button:last-child {
+        color: var(--gold);
+      }
+      #gallery {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 7px;
+      }
+      #gallery button {
+        min-width: 0;
+        width: 100%;
+        padding: 6px 0 5px;
+        position: relative;
+        background: linear-gradient(#243759, #182849);
+        text-align: center;
+        line-height: 1.25;
+        font-size: clamp(10px, 2.7vw, 12px);
+        font-weight: 600;
+      }
+      #gallery canvas {
+        width: 100%;
+        max-width: 110px;
+        margin: 0 auto 3px;
+      }
+      #gallery button[aria-pressed="true"] {
+        border-color: #ffdc8c;
+        color: #ffe6a6;
+        background: linear-gradient(#54456b, #29264b);
+        box-shadow: inset 0 0 0 1px #d4a873;
+      }
+      #gallery button[aria-pressed="true"]::before {
+        content: "✦";
+        position: absolute;
+        left: 6px;
+        top: 4px;
+        color: #ffe699;
+      }
+      #gallery button:hover {
+        border-color: #8c9eba;
+      }
+      #filters {
+        margin: 16px 0 10px;
+      }
+      select {
+        padding: 4px 6px;
+      }
+      input {
+        min-width: 0;
+        width: 46%;
+        flex: auto;
+        padding: 4px 9px;
+        cursor: text;
+        font-size: 16px;
+        background: #0b1932;
+      }
+      input::placeholder {
+        font-size: 13px;
+        color: #bac7de;
+      }
+      #total {
+        white-space: nowrap;
+        text-align: right;
+        font-size: 13px;
+      }
+      nav {
+        margin: 10px 0 0;
+        color: #c4d9f5;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      nav button {
+        min-width: 78px;
+      }
+      #empty {
+        text-align: center;
+        padding: 25px 2px;
+        color: #cbddff;
+      }
+      @media (min-width: 790px) {
+        main {
+          margin-top: 4vh;
+          padding: 28px;
+        }
+        header {
+          margin-bottom: 24px;
+        }
+        .content {
+          display: grid;
+          grid-template-columns: 1.05fr 1fr;
+          gap: 22px;
+          align-items: start;
+        }
+        #filters {
+          margin-top: 0;
+        }
+        #screen {
+          height: auto;
+        }
+        #badge {
+          padding: 15px 16px;
+        }
+        #name {
+          font-size: 21px;
+        }
+        #skill {
+          font-size: 15px;
+        }
+        .controls {
+          padding: 14px;
+        }
+        #gallery {
+          gap: 9px;
+        }
+        #gallery button {
+          font-size: 12px;
+          padding-bottom: 10px;
+        }
+      }
+      @media (min-width: 540px) and (max-width: 789px) {
+        main {
+          max-width: 600px;
+        }
+        #gallery {
+          grid-template-columns: repeat(6, 1fr);
+        }
+      }
+      @media (max-width: 369px) {
+        main {
+          padding-left: 8px;
+          padding-right: 8px;
+        }
+        #gallery {
+          gap: 4px;
+        }
+        #gallery button {
+          font-size: 9px;
+        }
+        #name {
+          font-size: 14px;
+        }
+        #skill {
+          font-size: 11px;
+        }
+        #serial {
+          font-size: 10px;
+        }
+        #arrow {
+          font-size: 12px;
+        }
+        #motion button {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <small>ドット王国の冒険　／　動く図鑑</small>
+          <h1>星灯りの冒険者たち</h1>
+        </div>
+        <a href="./?v=3.2.0">本編へ ↗</a>
+      </header>
+      <div class="content">
+        <section id="feature" aria-label="動きの見本">
+          <div id="badge" class="row" aria-live="polite">
+            <div><span id="serial"></span><span id="name"></span></div>
+            <span id="skill"></span>
+          </div>
+          <div id="stage">
+            <canvas
+              id="screen"
+              width="125"
+              height="63"
+              aria-label="フィールドの見本"
+            ></canvas>
+            <button id="prev" aria-label="前のキャラクター">‹</button>
+            <button id="next" aria-label="次のキャラクター">›</button>
+          </div>
+          <div class="controls" id="motion">
+            <div class="row">
+              <button data-mode="idle">待機</button
+              ><button data-mode="walk">歩行</button
+              ><button data-mode="cast">特技</button
+              ><button id="pause">一時停止</button>
+            </div>
+            <div class="row" id="arrow">
+              <button data-dir="d">正面</button><button data-dir="l">左</button
+              ><button data-dir="r">右</button><button data-dir="u">後ろ</button
+              ><button id="night">夕暮れ</button>
+            </div>
+          </div>
+        </section>
+        <section aria-label="登場キャラクター">
+          <div class="row" id="filters">
+            <select id="group" aria-label="絞り込み">
+              <option value="all">すべて</option>
+              <option value="new">今回の76体</option>
+              <option value="old">前回の26体</option>
+            </select>
+            <input
+              type="search"
+              id="search"
+              aria-label="名前で検索"
+              placeholder="名前で検索"
+              autocomplete="off"
+            />
+            <span id="total"></span>
+          </div>
+          <div id="gallery"></div>
+          <div id="empty" hidden>該当するキャラクターがいません。</div>
+          <nav aria-label="ページ">
+            <button id="earlier">‹　前へ</button
+            ><span id="page" aria-live="polite"></span
+            ><button id="later">次へ　›</button>
+          </nav>
+        </section>
+      </div>
+    </main>
+    <script src="./field-art.js?v=320"></script>
+    <script>
+      (() => {
+        "use strict";
+        const W = 210,
+          H = 63;
+        const { round, floor, ceil, max, min, abs, sin, cos, PI } = Math;
+        const make = (w, h) => {
+          let c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          return c;
+        };
+        const surface = make(W, H),
+          g = surface.getContext("2d");
+
+        const n = (x) => {
+          let q = sin(x * 174.39) * 13056;
+          return q - floor(q);
+        };
+        function squ(o, c, x, y, w = 1, h = 1) {
+          o.fillStyle = c;
+          o.fillRect(round(x), round(y), round(w), round(h));
+        }
+        function oval(o, c, x, y, a, b) {
+          for (let i = -b; i <= b; i++) {
+            let w = round(a * Math.sqrt(1 - (i * i) / (b + 0.2) ** 2));
+            squ(o, c, x - w, y + i, 2 * w + 1);
+          }
+        }
+        function sparkle(o, x, y, c) {
+          squ(o, c, x - 1, y, 3, 1);
+          squ(o, c, x, y - 1, 1, 3);
+          squ(o, "#ffffee", x, y);
+        }
+        function band(o, y, h, colors) {
+          for (let i = 0; i < h; i++) {
+            let u = (i / h) * (colors.length - 1),
+              k = floor(u),
+              f = u - k;
+            let col = [1, 3, 5].map((j) =>
+              round(
+                parseInt(colors[k].slice(j, j + 2), 16) * (1 - f) +
+                  parseInt(colors[k + 1].slice(j, j + 2), 16) * f,
+              ),
+            );
+            squ(o, "rgb(" + col.join(",") + ")", 0, y + i, o.canvas.width, 1);
+          }
+        }
+        function shrub(o, x, y, h, shadow, middle, lit) {
+          squ(o, shadow, x - 1, y - h, 2, h);
+          for (let j = 0; j < 3; j++) {
+            let a = y - h + round(j * h * 0.22);
+            let m = floor(h * (0.325 + j * 0.06));
+            for (let i = 0; i < m; i++) {
+              let w = round(i * 0.55);
+              squ(o, shadow, x - w, a + i, 2 * w + 1);
+              if (i < m - 2) {
+                squ(o, middle, x - w, a + i, w + 1);
+                if (i % 4 !== 0) squ(o, lit, x - w, a + i, min(2, w + 1));
+              }
+            }
+          }
+        }
+        function tower(o, x, y, h, r, night) {
+          let top = y - h;
+          const lit = night ? "#ffb76d" : "#ffffbf",
+            sh = night ? "#484276" : "#718db1",
+            wall = night ? "#9e789e" : "#ede5c8",
+            roof = night ? "#96405f" : "#cb564f";
+          squ(o, sh, x - r, top, r * 2 + 1, h);
+          squ(o, wall, x - r, top, r + 1, h);
+          squ(o, sh, x - r - 1, top, 2 * r + 3, 2);
+          for (let j = 0; j <= r + 2; j++) {
+            squ(o, roof, x - j, top - r - 2 + j, 2 * j + 1);
+            squ(
+              o,
+              night ? "#eb7972" : "#ffad5a",
+              x - j,
+              top - r - 2 + j,
+              max(j - 1, 1),
+            );
+          }
+          for (let j = 0; j < 2; j++) squ(o, lit, x - 1, top + 3 + j * 5, 1, 3);
+          squ(o, sh, x, top - r - 7, 1, 5);
+          squ(o, roof, x + 1, top - r - 7, 5, 2);
+          squ(o, roof, x + 2, top - r - 5, 2, 1);
+        }
+        function scene(night) {
+          const c = make(W, 63),
+            o = c.getContext("2d");
+          band(
+            o,
+            0,
+            41,
+            night
+              ? ["#394981", "#9676a8", "#feb48e", "#ffe19e"]
+              : ["#539fd0", "#97d3e2", "#ffecbb"],
+          );
+          if (night) {
+            for (let i = 0; i < 55; i++)
+              squ(o, "#f7e1c6", n(100 + i) * 210, n(i) * 22);
+            oval(o, "#fff2c0", 47, 12, 6, 6);
+            oval(o, "#7771a5", 49, 10, 5, 5);
+          }
+          for (let j = 0; j < 10; j++) {
+            let x = n(3 + j) * 210,
+              y = 7 + n(65 + j) * 18,
+              l = 4 + n(13 + j) * 9;
+            const cl = night ? "#ffc29e9e" : "#fff4cfce";
+            oval(o, cl, x, y, round(l), 2);
+            oval(o, cl, x + 3, y - 2, 4, 2);
+            squ(o, cl, x - 18, y + 2, 32);
+          }
+          for (let i = 0; i < 2; i++) {
+            for (let x = 0; x < 210; x++) {
+              const h = round(
+                (i ? 26 : 17) +
+                  5 * sin(x * 0.053 + 4 * i) +
+                  2.4 * sin(x * 0.206 + 1.4 * i) +
+                  2 * sin(x * 0.45) +
+                  n(i * 12 + x),
+              );
+              const c = night ? ["#996a91", "#615982"] : ["#71aeb5", "#559392"];
+              squ(o, c[i], x, h, 1, 40 - h);
+              if (!i && h <= 16)
+                squ(o, night ? "#e99490" : "#d1dccc", x, h, 1, n(x) * 3 + 1);
+            }
+          }
+          let tx = night ? 70 : 139;
+          for (let j of [-1, 1]) tower(o, tx + j * 9, 35, 13, 3, night);
+          squ(o, night ? "#544774" : "#d4ceb5", tx - 9, 20, 18, 12);
+          tower(o, tx, 35, 22, 4, night);
+          tower(o, tx - 5, 36, 15, 2, night);
+          tower(o, tx + 5, 36, 15, 2, night);
+          for (let j = 0; j < 55; j++) {
+            let x = n(j + 5) * 210,
+              y = 38 + n(j * 9) * 3,
+              h = round(4 + 11 * n(432 + j));
+            shrub(
+              o,
+              x,
+              y,
+              h,
+              ...(night
+                ? ["#2b4163", "#356071", "#558287"]
+                : ["#306b70", "#429471", "#7dba76"]),
+            );
+          }
+          for (let x of [1, 7, 205, 197, 69, 144, 154]) {
+            if (abs(x - tx) < 16) continue;
+            shrub(
+              o,
+              x,
+              43,
+              abs(x - 105) > 93 ? 30 : 18,
+              ...(night
+                ? ["#172f51", "#225364", "#2f7270"]
+                : ["#1e5861", "#257565", "#53a560"]),
+            );
+          }
+          band(
+            o,
+            39,
+            24,
+            night
+              ? ["#578983", "#589875", "#307264"]
+              : ["#8cc566", "#91c36c", "#5e9c58"],
+          );
+          for (let i = 0; i < 350; i++)
+            squ(
+              o,
+              i % 3 === 0 ? "#f3e0923d" : "#0438481c",
+              n(i) * 210,
+              39 + n(i + 394) * 24,
+              n(i + 799) * 5 + 1,
+            );
+          for (let x = 0; x < 210; x++) {
+            const b = round(n(x + 12) * 3);
+            squ(o, night ? "#307267" : "#3a9661", x, 37 - b, 1, b + 3);
+            if (b > 0 && x % 3 !== 2)
+              squ(o, night ? "#81ba89" : "#b7dd62", x, 39 - b, 1, b);
+          }
+          return c;
+        }
+        const land = [scene(false), scene(true)];
+        function plant(x, y, sz, v, t, night) {
+          let d = round(1.35 * sin(t * 3 + x * 0.69));
+          const lo = night ? "#1f5856" : "#348052",
+            hi = night ? "#54ae74" : "#a9d553";
+          for (let j = 0; j < sz; j++) {
+            squ(g, lo, x + round((j * (d - 2)) / sz), y - j, 2, 1);
+            squ(g, hi, x + round((j * (d + 2)) / sz), y - j, 1, 1);
+            squ(g, lo, x, y - j, 1);
+          }
+          if (v) {
+            squ(g, v, x - 1, y - sz, 3, 1);
+            squ(g, v, x, y - sz - 1, 1, 3);
+            squ(g, "#ffd646", x, y - sz);
+          }
+        }
+        function field(t, y, night, dx, dy = 0) {
+          g.drawImage(land[+night], 0, y);
+          for (let j = 0; j < 96; j++) {
+            let x = (422 + n(3 * j) * 210 - (dx % 210)) % 210,
+              yy = ((n(j * 13) * 18 + 3600 - (dy % 18)) % 18) + y + 41;
+            if (j < 18)
+              plant(
+                x,
+                yy,
+                3 + (j % 3),
+                j % 3 ? ["#f8f3b9", "#ffa153", "#ffd6f5"][j % 3] : null,
+                t,
+                night,
+              );
+            else
+              squ(
+                g,
+                j % 3 === 0 ? "#f1dc763b" : "#12394220",
+                x,
+                yy,
+                2 + n(j) * 3,
+              );
+          }
+          for (let i = 0; i < 12; i++) {
+            const x =
+                (435 + n(i * 21) * 210 + sin(t + i) * 5 - ((dx * 0.1) % 210)) %
+                210,
+              h = y + 17 + n(i + 17) * 32 + sin(t * 2 + i * 3) * 2;
+            if (sin(t * 2 + i) > 0.72) sparkle(g, x, h, "#fff59f");
+            else squ(g, "#ffffb9", x, h);
+          }
+        }
+
+        const $ = (id) => document.getElementById(id),
+          all = FieldArt.catalog,
+          per = 12;
+        const previous = new Set([
+          0, 1, 23, 13, 51, 16, 2, 3, 6, 4, 20, 21, 22, 45, 63, 34, 59, 18, 26,
+          14, 48, 25, 49, 29, 81, 9,
+        ]);
+        const stage = $("screen").getContext("2d");
+        let group = all,
+          offset = 0,
+          choice = all[0],
+          mode = "walk",
+          dir = "d",
+          clock = 0,
+          elapsed = 0,
+          night = false,
+          paused = matchMedia("(prefers-reduced-motion: reduce)").matches,
+          thumbs = [];
+        function paint() {
+          let move = mode === "walk",
+            distance = move ? elapsed * 26 : 0;
+          field(
+            clock,
+            0,
+            night,
+            dir === "l" ? -distance : dir === "r" ? distance : 0,
+            dir === "d" ? distance : dir === "u" ? -distance : 0,
+          );
+          oval(g, "#101d405f", 105, 50, choice.id === 16 ? 18 : 9, 2);
+          g.save();
+          g.translate(105, 51);
+          FieldArt.paint(
+            g,
+            choice.id,
+            elapsed,
+            dir,
+            move,
+            mode === "cast" ? (elapsed % 2.4) / 2.4 : 0,
+          );
+          g.restore();
+          stage.drawImage(surface, 43, 0, 125, 63, 0, 0, 125, 63);
+          for (let [o, k] of thumbs) {
+            k.clearRect(-32, -42, 64, 46);
+            oval(k, "#0614319c", 0, -1, o.id === 16 ? 18 : 9, 2);
+            FieldArt.paint(k, o.id, clock + o.id * 0.23);
+          }
+        }
+        function sync() {
+          for (let e of document.querySelectorAll("[data-mode]"))
+            e.setAttribute("aria-pressed", e.dataset.mode === mode);
+          for (let e of document.querySelectorAll("[data-dir]"))
+            e.setAttribute("aria-pressed", e.dataset.dir === dir);
+          $("pause").textContent = paused ? "再生" : "一時停止";
+          $("night").textContent = night ? "昼間" : "夕暮れ";
+          $("next").disabled = $("prev").disabled = group.length < 2;
+          $("earlier").disabled = offset === 0;
+          $("later").disabled = offset + per >= group.length;
+          $("page").textContent = group.length
+            ? offset / per + 1 + " / " + ceil(group.length / per)
+            : "0 / 0";
+          $("total").textContent = group.length + "体";
+          $("empty").hidden = !!group.length;
+          $("name").textContent = choice.name;
+          $("serial").textContent =
+            "#" + String(choice.id + 1).padStart(3, "0");
+          $("skill").textContent = choice.skill;
+          $("screen").setAttribute(
+            "aria-label",
+            choice.name +
+              "の" +
+              { walk: "歩行", idle: "待機", cast: choice.skill }[mode],
+          );
+          for (let e of $("gallery").children)
+            e.setAttribute("aria-pressed", Number(e.dataset.id) === choice.id);
+          paint();
+        }
+        function grid() {
+          const el = $("gallery");
+          el.replaceChildren();
+          thumbs = [];
+          for (let o of group.slice(offset, offset + per)) {
+            let b = document.createElement("button"),
+              c = make(64, 46),
+              k = c.getContext("2d");
+            k.translate(32, 42);
+            b.dataset.id = o.id;
+            b.append(c, document.createTextNode(o.name));
+            b.onclick = () => choose(o);
+            thumbs.push([o, k]);
+            el.append(b);
+          }
+        }
+        function choose(o) {
+          if (o) {
+            choice = o;
+            elapsed = paused && mode === "cast" ? 1.14 : 0;
+            let pos = per * floor(group.indexOf(o) / per);
+            if (pos !== offset) {
+              offset = pos;
+              grid();
+            }
+          }
+          sync();
+        }
+        function kana(s) {
+          return s
+            .trim()
+            .normalize("NFKC")
+            .toLowerCase()
+            .replace(/[ァ-ヶ]/g, (x) =>
+              String.fromCharCode(x.charCodeAt(0) - 96),
+            );
+        }
+        function filter() {
+          let q = kana($("search").value),
+            groupId = $("group").value;
+          group = all.filter(
+            (o) =>
+              (groupId === "all" ||
+                previous.has(o.id) === (groupId === "old")) &&
+              kana(o.name + " " + o.key).includes(q),
+          );
+          offset = 0;
+          grid();
+          choose(group[0]);
+        }
+        function browse(step) {
+          if (group.length)
+            choose(
+              group[
+                (group.indexOf(choice) + step + group.length) % group.length
+              ],
+            );
+        }
+        $("prev").onclick = () => browse(-1);
+        $("next").onclick = () => browse(1);
+        $("search").oninput = $("group").onchange = filter;
+        $("earlier").onclick = () => choose(group[offset - per]);
+        $("later").onclick = () => choose(group[offset + per]);
+        $("pause").onclick = () => {
+          paused = !paused;
+          sync();
+        };
+        $("night").onclick = () => {
+          night = !night;
+          sync();
+        };
+        for (let el of document.querySelectorAll("[data-mode],[data-dir]"))
+          el.onclick = () => {
+            if (el.dataset.mode) {
+              mode = el.dataset.mode;
+              if (dir === "u" && mode === "cast") dir = "d";
+            } else {
+              dir = el.dataset.dir;
+              if (dir === "u" && mode === "cast") mode = "idle";
+            }
+            elapsed = paused && mode === "cast" ? 1.14 : 0;
+            sync();
+          };
+        document.addEventListener("keydown", (e) => {
+          if (["SELECT", "INPUT"].includes(e.target.tagName)) return;
+          if (e.key === "ArrowRight" || e.key === "ArrowLeft")
+            browse(e.key === "ArrowRight" ? 1 : -1);
+        });
+        let last = 0;
+        function frame(now) {
+          if (now - last > 48) {
+            let dt = min(0.1, (now - last) / 1000);
+            last = now;
+            if (!paused && !document.hidden) {
+              clock += dt;
+              elapsed += dt;
+              paint();
+            }
+          }
+          requestAnimationFrame(frame);
+        }
+        if (location.hash === "#new") $("group").value = "new";
+        filter();
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
