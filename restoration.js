@@ -346,43 +346,7 @@ function townLayer(g, cx, cy, t) {
   g.restore();
 }
 function breadSprite(g, x, y, t, moving = false) {
-  const frame = moving ? Math.floor(t / 90) % 4 : 0;
-  const hat = [
-    "...wwww....",
-    "..wwlwww...",
-    ".wllwwllw..",
-    ".rrrrrrrr..",
-    ".bhbhhhbb..",
-    ".bbsssssb..",
-    ".bskskskb..",
-    "..ssffss...",
-    "..rwwrr....",
-    ".fwwyyyy...",
-    ".fwwyoyo...",
-    "..rwwrr....",
-  ];
-  const step =
-    frame === 1 ? "..bb......." : frame === 3 ? ".....bb...." : "..bb.bb....";
-  dotOval(g, "#1a304469", x, y, 6, 2);
-  pixelArt(
-    g,
-    [...hat, step],
-    {
-      w: "#fffadc",
-      l: "#ffedaf",
-      b: "#522a37",
-      h: "#a65436",
-      s: "#ffcf97",
-      r: "#d43b47",
-      k: ink,
-      f: "#eb8a4f",
-      o: "#bd6a30",
-      y: sun,
-    },
-    x,
-    y - (frame % 2),
-    1,
-  );
+  FieldArt.draw(g, 100, x, y, t, { moving, d: moving ? "r" : "d", seed: 1.4 });
 }
 function drawChild(g, cx, cy, t) {
   const p = cl((t - childRun.start) / 800, 0, 1);
@@ -560,18 +524,7 @@ function regionLayer(g, B, t) {
   }
 }
 function npcSprite(g, c, x, y, t) {
-  sprc(
-    g,
-    c,
-    0,
-    0,
-    [0, 1, 0, 2][Math.floor(t / 350) % 4],
-    x - 12,
-    y - 17,
-    0,
-    0,
-    1,
-  );
+  FieldArt.draw(g, c, x, y, t, { world: true, seed: c * 0.67 });
 }
 function pennants(g, x, y, w, t) {
   for (let j = 0; j < w; j++)
@@ -625,8 +578,8 @@ function regionField(g, t) {
       pennants(g, 39, 76, 218, t);
       pennants(g, 27, 167, 240, t);
       for (const [c, x, y] of [
-        [K.dancer, 120, 201],
-        [K.dwarf, 213, 208],
+        [K.dancer, 136, 188],
+
         [K.penguin, 122, 126],
         [K.cook, 201, 129],
       ])
@@ -642,6 +595,9 @@ function regionField(g, t) {
           }
         }
       }
+      npcSprite(g, K.dwarf, 216, 208, t);
+      npcSprite(g, K.cook, 72, 188, t);
+      npcSprite(g, K.cook, 200, 188, t);
       for (let j = 0; j < 48; j++)
         box(
           g,
@@ -707,6 +663,7 @@ function regionField(g, t) {
     box(g, "#926553", x + 1, 106, 18, 5);
     for (const i of [4, 16]) dotOval(g, ink, x + i, 114, 3, 3);
     flame(g, 237, 148, t);
+    npcSprite(g, K.blacksmith, 248, 160, t);
     for (let i = 0; i < 14; i++)
       box(
         g,
@@ -841,17 +798,20 @@ function skyline() {
     if (f.boss5) pennants(g, 80, 81, 160, t);
     const crew = recent?.party || [0];
     crew.forEach((c, i) =>
-      sprc(
+      FieldArt.draw(
         g,
-        c >= 1000 ? recent.inst[c].sp : c,
-        0,
-        recent?.inst[c]?.sh,
-        [3, 4, 3, 5][Math.floor(t / 170) % 4],
-        130 + ((crew.length - 1) / 2 - i) * 38,
-        92,
-        0,
-        0,
-        2,
+        c >= 1000 ? recent?.inst?.[c]?.sp : c,
+        156 + ((crew.length - 1) / 2 - i) * 40,
+        126,
+        t,
+        {
+          title: true,
+          d: "r",
+          moving: true,
+          shiny: recent?.inst?.[c]?.sh,
+          seed: i * 0.47,
+          quiet: recent?.quiet,
+        },
       ),
     );
   };

@@ -484,6 +484,7 @@ function actor(g, b, time, B) {
     glow(g, x, y - 9 * u, 18 * u, cast ? "#ffef8daa" : "#73edffb3");
     dotOval(g, "#b5ebff49", x, y - 8 * u, Math.ceil(9 * u), Math.ceil(11 * u));
   }
+  if (cast && !S.quiet) FieldArt.spell(g, x, y, time / 1000, c, u);
   if (b.dead) g.globalAlpha = b.side ? Math.max(0, 1 - b.at / 0.62) : 0.55;
   const squeeze =
     c === K.slime
