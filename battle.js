@@ -45,7 +45,7 @@ function condition(b) {
 function battleStatus() {
   if (!BT) return;
   const B = BT;
-  arrange(B);
+  BattleArt.arrange(B);
   $("#identities").innerHTML = alive(1)
     .map((b) => {
       const hint = b.hid ? "" : EL[b.el] + " ";
@@ -291,29 +291,6 @@ function battleAction(a, i, t) {
   }
   return false;
 }
-function arrange(B) {
-  for (let side = 0; side < 2; side++) {
-    const group = B.bs.filter((b) => b.side === side),
-      n = group.length;
-    group.forEach((b, i) => {
-      const edge = n >= 4 ? 63 : 89,
-        span = n === 3 ? 97 : n === 2 ? 68 : n === 1 ? 0 : 131;
-      b.y = n === 1 ? 139 : edge + (span * i) / (n - 1);
-      b.x =
-        (side ? 192 : 0) + (side ? -1 : 1) * (n === 1 ? 46 : i % 2 ? 62 : 36);
-      b.size =
-        b.boss && n === 1
-          ? 2.6
-          : n === 1
-            ? 2
-            : n === 2
-              ? 1.8
-              : n === 5
-                ? 1.1
-                : 1.42;
-    });
-  }
-}
 function pixelArt(g, rows, p, x, y, u, flip = false) {
   const w = Math.max(...rows.map((v) => v.length)),
     h = rows.length;
@@ -339,264 +316,6 @@ function pixelArt(g, rows, p, x, y, u, flip = false) {
 }
 const ink = "#17223e",
   sun = "#ffdc73";
-const heroArt = [
-  "......k...k......",
-  "....kkbkkkbkk....",
-  "...kbobbooobbk...",
-  "..kbooooobbobk...",
-  "..kbbobbbboobkk..",
-  "..krrrrrrrrrrrk..",
-  "...kbbskssssk....",
-  "..krkbsssskfs....",
-  "..krkbfssskfk....",
-  "..krrkffsssk.....",
-  "..kRrrrrrrrk.....",
-  ".kRrkyyyrrybk....",
-  ".krkddwkkcllk....",
-  "krRkdllkkdddfk...",
-  "kRrkdddkkyykfk...",
-  "kRrkyyyyyyykk....",
-  ".kkkdbkdddk......",
-  "...kbbkkbbbk.....",
-  "...kkkkkkkkk.....",
-];
-const heroColors = {
-  k: ink,
-  b: "#613238",
-  o: "#ae5936",
-  s: "#ffdb9d",
-  f: "#dc834f",
-  r: "#ec473d",
-  R: "#a5253e",
-  y: sun,
-  d: "#2455af",
-  l: "#53a6eb",
-  w: "#fff7e0",
-  c: "#abddee",
-};
-const serpent = [
-  "....kkkkkk...",
-  "...klggllgk..",
-  "...kgygkgkgk.",
-  "...kgggyyyyk.",
-  "....kgykkk...",
-  "....kdgk.....",
-  ".....kdgk....",
-  "..kkkkkgyk...",
-  ".kllggggggk..",
-  "kgddddddggk..",
-  "kdgyyyyyyygk.",
-  ".kkkkkkkkkkk.",
-];
-const jelly = [
-  "......k......",
-  ".....klk.....",
-  "....klggk....",
-  "..kkllgggkk..",
-  ".klwwggggggk.",
-  "klwgggggggggk",
-  "klgggkgkgkgkk",
-  "klgggkgkgkgkk",
-  "kgggggggggggk",
-  ".kdgggggggdk.",
-  "..kkkkkkkkk..",
-];
-const ogreArt = [
-  "....k.........k.....",
-  "...kwk.......kwk....",
-  "...kywkkkkkkkwyk....",
-  "...kggggllgggggk....",
-  "..kgggggggggllggk...",
-  ".kggkgggkkgggkkgk...",
-  "..kdgggggrkggkrgk...",
-  "...kdggggggyygggk...",
-  "...kkdggwkkkkwkk....",
-  "..kyykkdgggggkk.....",
-  ".kyoyoykkkkkkoyk....",
-  "kyoyoyoykgggkoyyk...",
-  "kbbbbybbgggggybbk...",
-  "kglgggkbgdddgkggk...",
-  "kgggggkgbggggkggk...",
-  "kkbbbkkggbyyykkbk...",
-  "kgddggkbbkyykbkgk...",
-  ".kkkkkbbbbbbbbkk....",
-  "...kbboobkbboobk....",
-  "...kggggkkkggggk....",
-  "..kdddgdk.kdddgdk...",
-  "..kkkkkkk.kkkkkkk...",
-];
-const green = {
-  k: ink,
-  l: "#a3f454",
-  g: "#48bd64",
-  d: "#25725f",
-  w: "#fefbdc",
-  y: "#ffe47f",
-  r: "#e94435",
-  o: "#e59843",
-  b: "#673c3c",
-};
-function actor(g, b, time, B) {
-  if (b.dead && b.side && b.at > 0.62) return;
-  const c = SP(b.c),
-    hit = b.an === "hurt",
-    attack = b.an === "atk",
-    cast = b.an === "cast",
-    f = b.at;
-  const bounce = Math.sin(time * 0.004 + b.x),
-    sign = b.side ? -1 : 1,
-    u = b.size;
-  const wind = attack ? Math.max(0, 1 - Math.abs(f - 0.11) / 0.11) : 0;
-  const reach = attack
-    ? f < 0.11
-      ? 0
-      : f < 0.26
-        ? Math.pow((f - 0.11) / 0.15, 2)
-        : Math.max(0, 1 - (f - 0.26) / 0.29)
-    : 0;
-  const advance = attack && b.tg ? reach : 0;
-  const x =
-    b.x +
-    (advance ? (b.tg.x - b.x - sign * (b.boss ? 35 : 24)) * advance : 0) -
-    sign * (wind * 5 + (hit ? Math.max(0, 1 - f / 0.24) * 6 : 0));
-  const floor = b.y + (advance ? (b.tg.y - b.y) * advance : 0);
-  let y = floor + (b.dead ? 0 : Math.round(bounce * 0.8));
-  if (c === K.slime || c === K.frog)
-    y -= Math.round(3 * Math.max(0, bounce) + Math.sin(advance * Math.PI) * 11);
-  if ([K.bat, K.tenshi, K.bee, K.reaper].includes(c))
-    y -= 4 + Math.round(bounce * 2);
-  const art =
-    b.dead && !b.side
-      ? null
-      : c === 0
-        ? heroArt
-        : c === K.ogre
-          ? ogreArt
-          : c === K.snake
-            ? serpent
-            : c === K.slime
-              ? jelly
-              : null;
-
-  g.save();
-  dotOval(g, "#0c162f65", x, floor + 1, Math.round(8 * u), Math.ceil(1.4 * u));
-  if (cast || b.st.shd > 0 || b.def2) {
-    glow(g, x, y - 9 * u, 18 * u, cast ? "#ffef8daa" : "#73edffb3");
-    dotOval(g, "#b5ebff49", x, y - 8 * u, Math.ceil(9 * u), Math.ceil(11 * u));
-  }
-  if (cast && !S.quiet) FieldArt.spell(g, x, y, time / 1000, c, u);
-  if (b.dead) g.globalAlpha = b.side ? Math.max(0, 1 - b.at / 0.62) : 0.55;
-  const squeeze =
-    c === K.slime
-      ? (bounce < -0.6 ? 0.2 : 0) + wind * 0.23
-      : c === K.snake
-        ? wind * 0.32
-        : wind * 0.07;
-  g.translate(Math.round(x), Math.round(y));
-  g.scale(sign * (1 + squeeze * 0.55), 1 - squeeze);
-  if (hit && f < 0.12 && !S.quiet) g.globalAlpha = 0.68;
-  if (
-    (!b.dead || b.side) &&
-    (battlerPortraits[c] || c === K.dragon || c === K.golem)
-  )
-    portrait(g, c, b, B, u, bounce, wind, advance, cast);
-  else if (art) {
-    pixelArt(
-      g,
-      art,
-      c === 0
-        ? heroColors
-        : b.sh
-          ? { ...green, g: "#b0f944", l: "#faffb5", d: "#63ac43" }
-          : green,
-      0,
-      0,
-      u,
-    );
-    if (c === K.snake && (advance || bounce > 0.78))
-      ray(g, "#ff5364", 5 * u, -8 * u, 9 * u, -7 * u, 2);
-    if (c === 0 || c === K.ogre) {
-      const og = c === K.ogre,
-        ax = (og ? 7 : 5) * u,
-        ay = (og && B.plan && !B.plan.firing ? -10 : -5) * u;
-      const a =
-        (og && B.plan
-          ? -1.33 +
-            (B.plan.firing
-              ? 1.78 * cl((B.t - B.plan.firing) / 0.245, 0, 1) ** 2
-              : 0)
-          : -1.08) -
-        wind * 0.9 +
-        advance * 1.65 +
-        bounce * 0.044;
-      const ex = ax + Math.cos(a) * (og ? 11 : 10) * u,
-        ey = ay + Math.sin(a) * (og ? 11 : 10) * u;
-      ray(g, ink, ax - 1, ay - 1, ex - 1, ey - 1, 4);
-      ray(g, og ? "#b17142" : "#ebfaff", ax, ay, ex, ey, 2);
-      if (og) {
-        dotOval(g, "#482539", ex, ey, 5, 7);
-        box(g, "#ab6736", ex - 3, ey - 5, 6, 10);
-        box(g, "#e29f5e", ex - 2, ey - 4, 2, 7);
-        box(g, sun, ex - 5, ey, 10, 2);
-      } else {
-        ray(g, sun, ax - 2, ay - 2, ax + 4, ay, 2);
-        if (advance > 0.7) shine(g, ex, ey, "#ffffdd", 3);
-      }
-    }
-  } else {
-    const ko = b.dead,
-      col = ko
-        ? Math.min(3, Math.floor(f / 0.12))
-        : attack
-          ? 9 + Math.min(3, Math.floor(f / 0.08))
-          : hit
-            ? 14
-            : cast
-              ? 4 + Math.min(3, Math.floor(f / 0.1))
-              : [3, 4, 3, 5][Math.floor(time / 215 + b.x) % 4];
-    const k = ko || cast,
-      im = k ? (b.sh ? IM.ks : IM.k[b.r]) : b.sh ? IM.s : IM.m[b.r];
-    g.drawImage(im, col * 24, c * 20, 24, 20, -12 * u, -19 * u, 24 * u, 20 * u);
-  }
-  g.restore();
-  if (hit && f > 0.3) b.an = "idle";
-  if (b.sh) shine(g, x - 8 * u, y - 15 * u + bounce * 4, sun);
-  if (b === B.cur && !b.dead) {
-    let yy = floor + 5;
-    for (let j = 0; j < 4; j++) box(g, sun, x - j, yy + j, 2 * j + 1);
-  }
-  if (attack && f > 0.2 && f < 0.4 && b.tg) {
-    const X = b.tg.x,
-      Y = b.tg.y - 13;
-    if (c === K.snake) {
-      for (let j of [-5, 5])
-        ray(g, "#f4ffe0", X + j, Y - 8, X + j - sign * 3, Y + 4, 2);
-    } else
-      for (let i = 0; i < 16; i++) {
-        const a = -1.35 + i * 0.13;
-        box(
-          g,
-          i > 10 ? sun : "#ffffe0",
-          X + sign * (Math.cos(a) * 20 - 12),
-          Y + Math.sin(a) * 20,
-          3,
-          2,
-        );
-      }
-  }
-  if (!b.dead) {
-    const yy = b.y + 4;
-    box(g, ink, b.x - 15, yy, 30, 4);
-    box(
-      g,
-      b.side ? "#ff7362" : "#65ecab",
-      b.x - 14,
-      yy + 1,
-      28 * (b.hid ? 1 : b.hp / b.mhp),
-      2,
-    );
-  }
-}
 function drawBattle(g, ts, dt) {
   const B = BT;
   if (!B || B.paused) return;
@@ -614,32 +333,41 @@ function drawBattle(g, ts, dt) {
   paintLand(g, ts, B);
   pairTrail(g, B);
   if (typeof bossLayer === "function") bossLayer(g, B, ts);
-  for (const b of B.bs
-    .slice()
-    .sort(
-      (a, b) => Number(a.an === "atk") - Number(b.an === "atk") || a.y - b.y,
-    )) {
-    b.at += dt;
-    actor(g, b, B.t * 1000, B);
-  }
+  for (const b of B.bs) b.at += dt;
+  BattleArt.paint(g, B);
   for (const f of B.fx) {
     f.t += dt;
     const i = Math.min(7, Math.floor(f.t / 0.07)),
       x = f.b.x,
       y = f.b.y - 15;
-    g.drawImage(IM.f, i * 32, f.row * 32, 32, 32, x - 19, y - 19, 38, 38);
-    for (let j = 0; j < 12; j++) {
-      const a = j * 2.4,
-        r = 3 + f.t * (30 + j * 3);
-      box(
-        g,
-        ["#fff4c2", "#ffb046", "#e7fffa"][j % 3],
-        x + Math.cos(a) * r,
-        y + Math.sin(a) * r + f.t * 12,
-        2 - i / 7,
-        2 - i / 7,
-      );
-    }
+    const radius = S.quiet ? 8 : 14;
+    g.save();
+    g.globalAlpha = S.quiet ? 0.38 : 0.72;
+    g.drawImage(
+      IM.f,
+      i * 32,
+      f.row * 32,
+      32,
+      32,
+      x - radius,
+      y - radius,
+      radius * 2,
+      radius * 2,
+    );
+    g.restore();
+    if (!S.quiet)
+      for (let j = 0; j < 12; j++) {
+        const a = j * 2.4,
+          r = 3 + f.t * (30 + j * 3);
+        box(
+          g,
+          ["#fff4c2", "#ffb046", "#e7fffa"][j % 3],
+          x + Math.cos(a) * r,
+          y + Math.sin(a) * r + f.t * 12,
+          2 - i / 7,
+          2 - i / 7,
+        );
+      }
   }
   B.fx = B.fx.filter((f) => f.t < 0.56);
   g.textAlign = "center";
@@ -650,8 +378,8 @@ function drawBattle(g, ts, dt) {
     const n = rows.get(p.b) || 0;
     rows.set(p.b, n + 1);
     p.t += dt;
-    const y = p.b.y - 24 - Math.sin(p.t * 3) * 10 - n * 11,
-      x = cl(p.b.x + (p.b.side ? -20 : 20), 31, 161);
+    const y = Math.max(29, p.b.y - 22 - Math.sin(p.t * 3) * 10 - n * 11),
+      x = cl(p.b.x + (p.b.side ? -28 : 28), 31, 161);
     g.lineWidth = 2.5;
     g.strokeStyle = ink;
     g.strokeText(p.s, x, y, 62);

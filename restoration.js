@@ -128,7 +128,7 @@ function bossLayer(g, B, ts) {
   if (p.kind !== "club" && typeof regionLayer === "function")
     regionLayer(g, B, ts);
   const x = b.x,
-    y = b.y - 66;
+    y = b.y - Math.max(66, Math.round(b.size * 42) + 7);
   if (!p.firing) {
     dotOval(g, "#88253a", x, y, 7, 7);
     box(g, "#ffe187", x - 1, y - 5, 3, 6);

@@ -170,6 +170,16 @@
         padding: 4px;
         white-space: nowrap;
       }
+      [hidden] {
+        display: none !important;
+      }
+      #view {
+        background: #101c35;
+        padding: 6px;
+      }
+      #view button {
+        flex: 1;
+      }
       #motion {
         border-top: 1px solid #304363;
       }
@@ -344,10 +354,14 @@
           <small>ドット王国の冒険　／　動く図鑑</small>
           <h1>星灯りの冒険者たち</h1>
         </div>
-        <a href="./?v=3.2.0">本編へ ↗</a>
+        <a href="./?v=3.3.0">本編へ ↗</a>
       </header>
       <div class="content">
         <section id="feature" aria-label="動きの見本">
+          <div class="row" id="view" role="group" aria-label="表示する場面">
+            <button id="fieldMode">フィールド</button
+            ><button id="battleMode">戦闘</button>
+          </div>
           <div id="badge" class="row" aria-live="polite">
             <div><span id="serial"></span><span id="name"></span></div>
             <span id="skill"></span>
@@ -364,13 +378,19 @@
           </div>
           <div class="controls" id="motion">
             <div class="row">
-              <button data-mode="idle">待機</button
+              <button data-act="idle">待機</button
+              ><button data-act="attack">攻撃</button
+              ><button data-act="guard">防御</button
+              ><button data-act="hurt">被弾</button
+              ><button data-mode="idle">待機</button
               ><button data-mode="walk">歩行</button
               ><button data-mode="cast">特技</button
               ><button id="pause">一時停止</button>
             </div>
             <div class="row" id="arrow">
-              <button data-dir="d">正面</button><button data-dir="l">左</button
+              <button data-side="1">味方側</button
+              ><button data-side="-1">敵側</button
+              ><button data-dir="d">正面</button><button data-dir="l">左</button
               ><button data-dir="r">右</button><button data-dir="u">後ろ</button
               ><button id="night">夕暮れ</button>
             </div>
@@ -380,8 +400,8 @@
           <div class="row" id="filters">
             <select id="group" aria-label="絞り込み">
               <option value="all">すべて</option>
-              <option value="new">今回の76体</option>
-              <option value="old">前回の26体</option>
+              <option value="new">追加組</option>
+              <option value="old">初期組</option>
             </select>
             <input
               type="search"
@@ -402,7 +422,7 @@
         </section>
       </div>
     </main>
-    <script src="./field-art.js?v=320"></script>
+    <script src="./field-art.js?v=330"></script>
     <script>
       (() => {
         "use strict";
@@ -654,8 +674,31 @@
           night = false,
           paused = matchMedia("(prefers-reduced-motion: reduce)").matches,
           thumbs = [];
+        let battle = location.hash === "#battle",
+          act = "attack",
+          facing = 1;
+        const acts = {
+          idle: "待機",
+          attack: "攻撃",
+          guard: "防御",
+          hurt: "被弾",
+        };
+        const rest = { phase: 0, pain: 0, stride: 0, guard: 0 };
+        function resetMotion() {
+          elapsed = paused
+            ? battle
+              ? act === "attack"
+                ? 0.76
+                : act === "hurt"
+                  ? 0.23
+                  : 0
+              : mode === "cast"
+                ? 1.14
+                : 0
+            : 0;
+        }
         function paint() {
-          let move = mode === "walk",
+          let move = !battle && mode === "walk",
             distance = move ? elapsed * 26 : 0;
           field(
             clock,
@@ -664,26 +707,80 @@
             dir === "l" ? -distance : dir === "r" ? distance : 0,
             dir === "d" ? distance : dir === "u" ? -distance : 0,
           );
-          oval(g, "#101d405f", 105, 50, choice.id === 16 ? 18 : 9, 2);
-          g.save();
-          g.translate(105, 51);
-          FieldArt.paint(
+          const a = elapsed % 2.1,
+            t = act === "attack" && a < 1.6 ? a / 1.6 : 0;
+          const pain =
+            act === "hurt"
+              ? Math.max(0, Math.sin(Math.PI * min(1, (elapsed % 1.25) / 0.48)))
+              : 0;
+          const x =
+            105 +
+            Math.round(facing * (7 * Math.sin(Math.PI * t) ** 4 - 5 * pain));
+          oval(
             g,
-            choice.id,
-            elapsed,
-            dir,
-            move,
-            mode === "cast" ? (elapsed % 2.4) / 2.4 : 0,
+            "#101d405f",
+            battle ? x : 105,
+            50,
+            choice.id === 16 ? 18 : 9,
+            2,
           );
+          g.save();
+          g.translate(battle ? x : 105, 51);
+          if (battle) {
+            g.scale(facing, 1);
+            if (act === "guard") {
+              let r = choice.id === 16 ? 23 : 15,
+                h = choice.id === 13 ? 10 : 16;
+              oval(g, "#83e8ff3b", 0, -h, r, h + 3);
+              for (let n = 0; n < 26; n++) {
+                let a = n * 0.095 - 1.18;
+                g.fillStyle = n % 4 ? "#9aefff" : "#fffde5";
+                g.fillRect(
+                  Math.round((r + 1) * Math.cos(a)),
+                  Math.round(-h + (h + 2) * Math.sin(a)),
+                  1,
+                  2,
+                );
+              }
+            }
+            FieldArt.battle(g, choice.id, elapsed, {
+              phase: t,
+              pain,
+              stride: 0,
+              guard: act === "guard" ? 1 : 0,
+            });
+          } else
+            FieldArt.paint(
+              g,
+              choice.id,
+              elapsed,
+              dir,
+              move,
+              mode === "cast" ? (elapsed % 2.4) / 2.4 : 0,
+            );
           g.restore();
           stage.drawImage(surface, 43, 0, 125, 63, 0, 0, 125, 63);
           for (let [o, k] of thumbs) {
             k.clearRect(-32, -42, 64, 46);
             oval(k, "#0614319c", 0, -1, o.id === 16 ? 18 : 9, 2);
-            FieldArt.paint(k, o.id, clock + o.id * 0.23);
+            if (battle) FieldArt.battle(k, o.id, clock + o.id * 0.23, rest);
+            else FieldArt.paint(k, o.id, clock + o.id * 0.23);
           }
         }
         function sync() {
+          $("battleMode").setAttribute("aria-pressed", battle);
+          $("fieldMode").setAttribute("aria-pressed", !battle);
+          for (let e of document.querySelectorAll("[data-mode],[data-dir]"))
+            e.hidden = battle;
+          for (let e of document.querySelectorAll("[data-act],[data-side]")) {
+            e.hidden = !battle;
+            e.setAttribute(
+              "aria-pressed",
+              e.dataset.act
+                ? e.dataset.act === act
+                : Number(e.dataset.side) === facing,
+            );
+          }
           for (let e of document.querySelectorAll("[data-mode]"))
             e.setAttribute("aria-pressed", e.dataset.mode === mode);
           for (let e of document.querySelectorAll("[data-dir]"))
@@ -701,12 +798,18 @@
           $("name").textContent = choice.name;
           $("serial").textContent =
             "#" + String(choice.id + 1).padStart(3, "0");
-          $("skill").textContent = choice.skill;
+          $("skill").textContent = battle
+            ? act === "attack"
+              ? choice.skill
+              : acts[act]
+            : choice.skill;
           $("screen").setAttribute(
             "aria-label",
             choice.name +
               "の" +
-              { walk: "歩行", idle: "待機", cast: choice.skill }[mode],
+              (battle
+                ? acts[act]
+                : { walk: "歩行", idle: "待機", cast: choice.skill }[mode]),
           );
           for (let e of $("gallery").children)
             e.setAttribute("aria-pressed", Number(e.dataset.id) === choice.id);
@@ -731,7 +834,7 @@
         function choose(o) {
           if (o) {
             choice = o;
-            elapsed = paused && mode === "cast" ? 1.14 : 0;
+            resetMotion();
             let pos = per * floor(group.indexOf(o) / per);
             if (pos !== offset) {
               offset = pos;
@@ -749,18 +852,20 @@
               String.fromCharCode(x.charCodeAt(0) - 96),
             );
         }
-        function filter() {
+        function filter(keep = false) {
           let q = kana($("search").value),
             groupId = $("group").value;
           group = all.filter(
             (o) =>
+              (!battle || o.id < 100) &&
               (groupId === "all" ||
                 previous.has(o.id) === (groupId === "old")) &&
               kana(o.name + " " + o.key).includes(q),
           );
+          if (battle && choice.id >= 100) choice = all[0];
           offset = 0;
           grid();
-          choose(group[0]);
+          choose(keep === true && group.includes(choice) ? choice : group[0]);
         }
         function browse(step) {
           if (group.length)
@@ -770,6 +875,30 @@
               ],
             );
         }
+        function changeView(enabled) {
+          battle = enabled;
+          if (battle && choice.id >= 100) $("search").value = "";
+          filter(true);
+        }
+        $("battleMode").onclick = () => {
+          history.replaceState(null, "", "#battle");
+          changeView(true);
+        };
+        $("fieldMode").onclick = () => {
+          history.replaceState(null, "", location.pathname + location.search);
+          changeView(false);
+        };
+        window.addEventListener("hashchange", () =>
+          changeView(location.hash === "#battle"),
+        );
+        for (let el of document.querySelectorAll("[data-act],[data-side]"))
+          el.onclick = () => {
+            if (el.dataset.act) {
+              act = el.dataset.act;
+              resetMotion();
+            } else facing = Number(el.dataset.side);
+            sync();
+          };
         $("prev").onclick = () => browse(-1);
         $("next").onclick = () => browse(1);
         $("search").oninput = $("group").onchange = filter;
@@ -792,7 +921,7 @@
               dir = el.dataset.dir;
               if (dir === "u" && mode === "cast") mode = "idle";
             }
-            elapsed = paused && mode === "cast" ? 1.14 : 0;
+            resetMotion();
             sync();
           };
         document.addEventListener("keydown", (e) => {

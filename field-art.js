@@ -436,7 +436,20 @@ const FieldArt = ((player) => {
     girl,
     eyes;
   const steel = false;
-  function renderActor(g, i, x, b, time, mode = "idle", dir = "front") {
+  // The portrait layer uses the same costumes as the field. Attack time follows
+  // the battle clock independently of idle animation and footfall timing.
+  let duel = null;
+  function renderActor(
+    g,
+    i,
+    x,
+    b,
+    time,
+    mode = "idle",
+    dir = "front",
+    pose = null,
+  ) {
+    duel = pose;
     const o = indexById.get(i);
     if (!o) return false;
     outfit = o;
@@ -477,9 +490,21 @@ const FieldArt = ((player) => {
     Y = lift;
     F = side ? 2 : 0;
     shut = (t + 0.55 + ((i * 0.52) % 2.48)) % 3.6 < 0.16;
+    if (pose) {
+      ph = pose.phase;
+      cast = ph > 0;
+      act = pulse(ph, 0.025, 0.91);
+      hit = pulse(ph, 0.28, 0.73);
+      v = pose.stride * sin(t * 25);
+      shut = pose.pain > 0.34 || (!cast && shut);
+      F = side ? 2 : 1;
+      Y += round(pose.pain * 1.7 + pose.guard * 1.2 - abs(v) * 1.8);
+    }
     G = g;
     g.save();
     g.translate(round(x), round(b));
+    if (pose && o.fabric)
+      g.translate(round(hit * 1.6 - pose.pain * 2 - pose.guard), 0);
     if (dir === "left") g.scale(-1, 1);
     if (o.gear) citizen();
     else if (o.fabric) human();
@@ -590,7 +615,9 @@ const FieldArt = ((player) => {
   }
   function boots(j) {
     const z = -round(max(0, side ? (walk ? -j * cos(step) : 0) : j * v) * 3);
-    const x = side ? round(j * v * (steel ? 5 : 4)) : j * 3;
+    const x = side
+      ? round(j * v * (steel ? 5 : 4))
+      : j * (duel ? 4 + round(hit) : 3);
     R("k", x - 2, z - 7, 5, 7);
     R(A, x - 1, z - 7, 3, 5);
     R("k", x - 2, z - 3, side ? 6 : 5, 3);
@@ -1015,7 +1042,7 @@ const FieldArt = ((player) => {
       const colors =
         eyes || (hero ? ["c", "C"] : girl ? ["G", "T"] : ["V", "Z"]);
       for (let j of side ? [1] : both) {
-        const u = side ? 5 : j < 0 ? -4 : 2;
+        const u = side ? 5 : (j < 0 ? -4 : 2) + (duel ? 1 : 0);
         if (wink) {
           R("d", u, e + 1, 3);
           if (act > 0.35) R("d", u + j, e);
@@ -1037,7 +1064,7 @@ const FieldArt = ((player) => {
         if (!hero) R("#ff9c8b", u + (j < 0 ? -1 : 1), H + 4, 2);
       }
       if (!side) {
-        R(hero ? "d" : "#ad4b56", -1, H + 5, 2);
+        R(hero ? "d" : "#ad4b56", duel ? 0 : -1, H + 5, 2);
         if (act > 0.62 && hero) R("v", 0, H + 6);
       }
     } else {
@@ -1285,7 +1312,7 @@ const FieldArt = ((player) => {
         L("U", ...pt(13, k * 5), ...pt(8, k * 5));
       }
       pin(xx, zz);
-      smash(side ? 16 : -13);
+      smash(side || duel ? 16 : -13);
     } else {
       const r = sam ? 17 : 14;
       outline(sam ? "U" : "L", ...pt(2), ...pt(r), sam ? 1 : 2);
@@ -1304,7 +1331,7 @@ const FieldArt = ((player) => {
         }
     }
     if (!sam && !back && !axe) {
-      let dx = side ? -3 : 7,
+      let dx = duel ? -7 : side ? -3 : 7,
         b = Y - 10 - round(act * 4 + v);
       art(
         [
@@ -1427,11 +1454,17 @@ const FieldArt = ((player) => {
     if (girl && !back) locks(Y - 22, false);
     for (let j of both) boots(j);
     torso();
-    if (side) hand(-1, round(v * 3) - 1, Y - 9);
+    if (duel)
+      hand(
+        -1,
+        -6 + round(duel.guard * 6),
+        Y - 9 - round(act * 3 + duel.guard * 3),
+      );
+    else if (side) hand(-1, round(v * 3) - 1, Y - 9);
     else for (let j of both) hand(j, j * 6, Y - 9 + round(v * 2) * j);
     if (back && cape) mantle();
     top();
-    const j = side || back ? 1 : -1;
+    const j = side || back || duel ? 1 : -1;
     if ([2, 22, 34, 45].includes(id)) wand(j);
     else if (id === 6) bow(j);
     else if (id === 4) shuriken(j);
@@ -1772,7 +1805,7 @@ const FieldArt = ((player) => {
     }
     if (back) return;
     if (big) {
-      let j = side ? 1 : -1,
+      let j = side || duel ? 1 : -1,
         x = j * 12,
         h = b + 1 - round(4 * act),
         q = 1.87 * hit;
@@ -1790,7 +1823,7 @@ const FieldArt = ((player) => {
       oval(x, h, 4, 4, d, m);
       if (ph > 0.34) smash(j * 18);
     } else {
-      let dx = side ? 1 : -1,
+      let dx = side || duel ? 1 : -1,
         sx = dx * (8 + 4 * hit),
         h = b - 1 - 5 * act;
       outline(m, dx * 5, b, sx, h, 3);
@@ -2843,7 +2876,7 @@ const FieldArt = ((player) => {
     const i = id,
       robe = has("robe"),
       armored = has("plate"),
-      j = side || back ? 1 : -1;
+      j = side || back || duel ? 1 : -1;
     const hover = has("wings") || i === 43 || i === 71;
     if (hover) G.translate(0, -3 - round(1.5 * sin(beat * 2)));
     if (has("child")) Y += 3;
@@ -2937,7 +2970,13 @@ const FieldArt = ((player) => {
         R("g", dx - 1, Y - 11, 3, 2);
       }
     }
-    if (!side) hand(-j, -j * (w + 1), Y - 9 + round(v * 2));
+    if (duel)
+      hand(
+        -1,
+        -w - 1 + round(duel.guard * 6),
+        Y - 9 - round(duel.guard * 3 + v * 2 + act * 2),
+      );
+    else if (!side) hand(-j, -j * (w + 1), Y - 9 + round(v * 2));
     else hand(-1, round(v * 3) - 2, Y - 8);
     top();
     equipment(j);
@@ -3233,7 +3272,7 @@ const FieldArt = ((player) => {
           R("E", x + F + 3 * j - 1, b - (shut ? 0 : 2), 2, shut ? 1 : 4);
       else for (let j = -3; j < 4; j += 3) R("L", j, b - 1, 1, 4);
       if (hit > 0.1) {
-        const a = side ? 1 : -1;
+        const a = side || duel ? 1 : -1;
         L("C", x, z, x + a * 29 * hit, z - 3, 4);
         L("w", x, z, x + a * 29 * hit, z - 3, 2);
         star(x + a * 29 * hit, z - 3, 3);
@@ -3533,7 +3572,7 @@ const FieldArt = ((player) => {
           let u = (ph * 2 + j / 7) % 1;
           D(
             j % 2 ? "N" : "I",
-            (side ? 1 : -1) * (6 + 15 * u),
+            (side || duel ? 1 : -1) * (6 + 15 * u),
             z + 3 + sin(j * 2) * u * 9,
             round(act * (4 - u * 2)),
           );
@@ -3608,7 +3647,7 @@ const FieldArt = ((player) => {
         if (hit > 0.1)
           for (let j = 0; j < 5; j++)
             oval(
-              a + F + (side ? 1 : -1) * (7 + j * 4) * hit,
+              a + F + (side || duel ? 1 : -1) * (7 + j * 4) * hit,
               z + 3 + sin(beat * 6 + j) * 2,
               3,
               3,
@@ -3703,7 +3742,10 @@ const FieldArt = ((player) => {
         }
     }
   }
+  // The six original starlit characters share their pixel shapes and palette
+  // between both scenes. The optional pose adds battle-specific articulation.
   const originals = (() => {
+    let fighting = false;
     const ink = ["#261b54", "#10162f", "#1b193e"];
     const hair = [
       [
@@ -3797,6 +3839,10 @@ const FieldArt = ((player) => {
     }
 
     function paint(g, i, x, b, time, mode, dir) {
+      fighting = false;
+      pain = 0;
+      stride = 0;
+      guard = 0;
       G = g;
       setup(2, i, time, mode, dir);
       g.save();
@@ -3924,7 +3970,8 @@ const FieldArt = ((player) => {
         let end = girl ? Y - 6 : Y - 13;
         if (foreground) end = Y - (girl ? 12 : 13);
         let tip = x + sw - (side ? (walk ? 6 : 3) : 0);
-        if (!side) tip = min(monk ? 6 : 7, max(monk ? -6 : -7, tip));
+        if (fighting) tip -= round(3 + 2 * act + 2 * sin(beat));
+        else if (!side) tip = min(monk ? 6 : 7, max(monk ? -6 : -7, tip));
         if (!foreground) {
           L("k", x, H - 1, tip, end, 5);
           L("1", x, H - 1, tip, end, 3);
@@ -4054,7 +4101,7 @@ const FieldArt = ((player) => {
         const e = H + 1;
         const colors = hero ? ["c", "C"] : girl ? ["G", "T"] : ["V", "Z"];
         for (let j of side ? [1] : both) {
-          const u = side ? 5 : j < 0 ? -4 : 2;
+          const u = side ? 5 : (j < 0 ? -4 : 2) + (fighting ? 1 : 0);
           if (wink) {
             R("d", u, e + 1, 3);
             if (act > 0.35) R("d", u + j, e);
@@ -4073,7 +4120,7 @@ const FieldArt = ((player) => {
           if (!hero) R("#ff9c8b", u + (j < 0 ? -1 : 1), H + 4, 2);
         }
         if (!side) {
-          R(hero ? "d" : "#ad4b56", -1, H + 5, 2);
+          R(hero ? "d" : "#ad4b56", fighting ? 0 : -1, H + 5, 2);
           if (act > 0.62 && hero) R("v", 0, H + 6);
         }
       } else {
@@ -4116,9 +4163,9 @@ const FieldArt = ((player) => {
           : [A, B, C];
       for (let i = 0; i < length; i++) {
         const u = i / (length - 1),
-          z = Y - 17 + i;
+          z = Y - 17 + i - (fighting ? round(4 * u * u * stride) : 0);
         const x = round(
-          (side ? -(walk ? 8 : 4) : 0) * u +
+          (fighting ? -(6 + stride * 8) : side ? -(walk ? 8 : 4) : 0) * u +
             sin(beat * 1.4 - i * 0.27) *
               u *
               (walk ? 1.5 : hero && !side ? 0.42 : 0.7),
@@ -4305,8 +4352,10 @@ const FieldArt = ((player) => {
 
     function grimoire() {
       const j = side || back ? 1 : -1,
-        x = (side ? 10 : 8) * j,
-        z = Y - 12 - round(3 * act + sin(beat * 1.8));
+        x = fighting ? 12 + round(2 * act) : (side ? 10 : 8) * j,
+        z = fighting
+          ? Y - 11 - round(5 * act + sin(beat * 1.8))
+          : Y - 12 - round(3 * act + sin(beat * 1.8));
       G.save();
       G.translate(x, z);
       const spread = round(3 * act);
@@ -4436,17 +4485,39 @@ const FieldArt = ((player) => {
     }
     function slime() {
       const [lo, dark, mid, lit, top] = gels[theme];
-      const u = walk ? (t * 1.68) % 1 : cast ? (ph * 2) % 1 : (t * 0.68) % 1;
-      const jump =
-        walk || cast ? max(0, sin(min(1, max(0, (u - 0.145) / 0.68)) * PI)) : 0;
+      const u = fighting
+        ? (t * 0.68) % 1
+        : walk
+          ? (t * 1.68) % 1
+          : cast
+            ? (ph * 2) % 1
+            : (t * 0.68) % 1;
+      const leap = windowed(ph, 0.245, 0.37, 0.47, 0.555);
+      const jump = fighting
+        ? cast
+          ? leap
+          : 0
+        : walk || cast
+          ? max(0, sin(min(1, max(0, (u - 0.145) / 0.68)) * PI))
+          : 0;
       const squash =
-        walk || cast
-          ? max(0, cos((u - 0.06) * tau) * 1.9 - 0.95)
-          : 0.45 * sin(tau * u);
-      const y = -round(jump * (cast ? 9 : 6));
-      const h = 17 + round(2 * jump - 4 * squash),
-        w = 10 + round(3 * squash - 1.4 * jump);
-      const pivot = side ? round(1 + 2 * jump) : 0;
+        fighting && cast
+          ? 0.98 * bell(ph, 0.08, 0.27) +
+            1.25 * bell(ph, 0.48, 0.65) +
+            0.45 * bell(ph, 0.69, 0.89)
+          : !fighting && (walk || cast)
+            ? max(0, cos((u - 0.06) * tau) * 1.9 - 0.95)
+            : 0.45 * sin(tau * u);
+      const y = fighting
+        ? -round(cast ? 3 * bell(ph, 0.62, 0.79) : 2 * max(0, sin(beat * 1.5)))
+        : -round(jump * (cast ? 9 : 6));
+      const h = 17 + round(2 * jump - 4 * squash - 4 * pain),
+        w = 10 + round(3 * squash - 1.4 * jump + 3 * pain);
+      const pivot = fighting
+        ? round(1 + 4 * leap)
+        : side
+          ? round(1 + 2 * jump)
+          : 0;
       {
       }
       G.save();
@@ -4497,7 +4568,7 @@ const FieldArt = ((player) => {
         const ex = side ? 5 : 0,
           b = y - round(h * 0.32);
         for (const j of side ? [1] : both) {
-          const x = side ? ex : 4 * j;
+          const x = side ? ex : (fighting ? 1 : 0) + 4 * j;
           if (shut) {
             R("k", x - 1, b, 3);
             if (!shut) R("k", x, b - 1, 1, 2);
@@ -4524,11 +4595,7 @@ const FieldArt = ((player) => {
       if (walk || cast)
         for (let j of both)
           if (squash > 0.26) D(mid, j * (w + 1), -3 - round(squash * 4), 1);
-      if (cast) {
-        {
-        }
-        {
-        }
+      if (cast && (!fighting || act > 0.15)) {
         for (let n = 0; n < 6; n++) {
           let q = (t * 0.8 + n * 0.33) % 1;
           bubble(
@@ -4547,14 +4614,25 @@ const FieldArt = ((player) => {
 
     function serpent() {
       const [lo, dark, mid, lit, belly] = scales[theme];
-      const bite = pulse(ph, 0.36, 0.62),
-        coil = pulse(ph, 0.08, 0.48),
+      const bite = fighting
+          ? windowed(ph, 0.37, 0.485, 0.52, 0.66)
+          : pulse(ph, 0.36, 0.62),
+        coil = fighting ? bell(ph, 0.09, 0.47) : pulse(ph, 0.08, 0.48),
         s = sin(beat * 1.32),
         mov = walk ? 1 : 0;
       const q = mov ? step : beat;
       const x =
-        round(sin(beat * 0.82) * 1.7) + round(F * 1.5 + 8 * bite - 2 * coil);
-      const b = -14 + round(1.15 * s - 3 * coil + 5 * bite);
+        round(sin(beat * 0.82) * 1.7) +
+        round(
+          F * 1.5 +
+            (fighting ? 10 * bite - 4 * coil - pain * 4 : 8 * bite - 2 * coil),
+        );
+      const b =
+        -14 +
+        round(
+          1.15 * s +
+            (fighting ? -4 * coil + 2 * bite + pain * 2 : -3 * coil + 5 * bite),
+        );
       const points = [];
       // Tail to neck. Radii taper into a curled tail.
       for (let n = 0; n <= 44; n++) {
@@ -4657,8 +4735,8 @@ const FieldArt = ((player) => {
       }
       R(belly, x - 4 + F, b + 2, 9);
       R("i", x - 3 + F, b + 3, 6);
-      for (const j of side ? [1] : both) {
-        let a = x + (side ? 3 : 3 * j);
+      for (const j of side && !fighting ? [1] : both) {
+        let a = x + (side ? (fighting ? 1 + 3 * j : 3) : 3 * j);
         if (shut) R("k", a - 1, b, 3);
         else {
           L("k", a - j, b, a + j, b - 1, 3);
@@ -4722,17 +4800,20 @@ const FieldArt = ((player) => {
     ];
     function dragon() {
       const [lo, dark, mid, lit, gold, shade, mem, ray] = drakes[theme];
-      const beatW = t * (walk ? 9.1 : 3.13);
+      const beatW = fighting ? t * 3.13 + ph * 6.28 : t * (walk ? 9.1 : 3.13);
       const flap = sin(beatW),
-        inhale = pulse(ph, 0.01, 0.43),
-        breath = pulse(ph, 0.32, 0.9);
+        inhale = fighting ? bell(ph, 0.03, 0.49) : pulse(ph, 0.01, 0.43),
+        breath = fighting
+          ? windowed(ph, 0.36, 0.46, 0.675, 0.805)
+          : pulse(ph, 0.32, 0.9);
       const y = -round(walk ? 1.9 * abs(v) : 0.76 * sin(beat)),
         sway = round(1.4 * sin(beat * 0.82));
       const body = y - 13;
       const hx = round(
-        (side ? 8 : 0) + (side ? 1 : -1) * (-inhale * 3 + breath * 2),
+        (side ? 8 : 0) +
+          (side ? 1 : -1) * (-inhale * 3 + breath * 2 - pain * 3),
       );
-      const hz = y - 24 - round(inhale * 5) + round(breath * 3);
+      const hz = y - 24 - round(inhale * 5) + round(breath * 3 + pain * 3);
       function tail() {
         let path = [],
           sgn = back ? 1 : -1;
@@ -4860,7 +4941,12 @@ const FieldArt = ((player) => {
         }
       }
       if (!back) tail();
-      if (side) wing(-1, true);
+      if (fighting) {
+        G.save();
+        G.translate(3, -1);
+        wing(1, true);
+        G.restore();
+      } else if (side) wing(-1, true);
       else for (let j of both) wing(j, false);
       leg(1, false);
       let w = 8;
@@ -4943,9 +5029,9 @@ const FieldArt = ((player) => {
         tail();
         return;
       }
-      const dx = side ? 6 : 0;
-      for (let j of side ? [1] : both) {
-        const x = side ? 4 : j * 5;
+      const dx = side ? (fighting ? 5 : 6) : 0;
+      for (let j of side && !fighting ? [1] : both) {
+        const x = side ? (fighting ? 2 + 4 * j : 4) : j * 5;
         {
           L("k", x - j, 1, x + 2 * j, -1, 4);
           if (!shut) {
@@ -4982,7 +5068,7 @@ const FieldArt = ((player) => {
         z = hz + 7;
       if (inhale > 0.42) glitter(x, z, t, 6, 7, gold);
       if (breath > 0.02) {
-        const n = round((side ? 11 : 15) * breath);
+        const n = round((side ? (fighting ? 8 : 11) : 15) * breath);
         for (let i = n; i >= 0; i--) {
           const u = i / max(n, 1),
             ox = x + (side ? i : round(sin(i * 0.3 + beat * 3) * 3 * u)),
@@ -5009,7 +5095,155 @@ const FieldArt = ((player) => {
       }
     }
 
-    return paint;
+    let pain = 0,
+      stride = 0,
+      guard = 0;
+    const smooth = (v, a, b) => {
+      let q = min(1, max(0, (v - a) / (b - a)));
+      return q * q * (3 - 2 * q);
+    };
+    const windowed = (v, a, b, c, d) => smooth(v, a, b) - smooth(v, c, d);
+    const bell = (x, a, b) => sin(PI * max(0, min(1, (x - a) / (b - a))));
+    function sabre() {
+      const prep = windowed(ph, 0.06, 0.37, 0.39, 0.52),
+        slash = windowed(ph, 0.38, 0.53, 0.59, 0.83);
+      let reach = round(4 * slash + 2 * guard),
+        x = 10 + reach,
+        z = Y - 10 - round(6 * prep + 2 * slash);
+      const ang =
+        -1.14 +
+        0.05 * sin(beat) -
+        0.68 * prep +
+        1.53 * slash +
+        0.18 * pain +
+        0.23 * guard;
+      const at = (l, w = 0) => [
+        x + round(l * cos(ang) - w * sin(ang)),
+        z + round(l * sin(ang) + w * cos(ang)),
+      ];
+      arm(1, x - 1, z);
+      for (let c of ["k", "B"]) L(c, ...at(-4), ...at(4), c === "k" ? 4 : 2);
+      const pts = [
+        at(3, -2),
+        at(13, -2),
+        at(18),
+        at(13, 2),
+        at(3, 2),
+        at(3, -2),
+      ];
+      P("U", pts);
+      path("k", pts);
+      L("w", ...at(4, -1), ...at(14, -1));
+      L("L", ...at(4, 1), ...at(13, 1));
+      L("C", ...at(6), ...at(14));
+      R("w", ...at(16));
+      if (prep > 0.25 || slash > 0.12) L("y", ...at(5), ...at(15));
+      L("k", ...at(3, -4), ...at(3, 4), 3);
+      L("g", ...at(3, -4), ...at(3, 4), 2);
+      L("y", ...at(3, -4), ...at(3, 4));
+      pin(...at(3), "C");
+      R("y", ...at(-4), 2, 2);
+      mitt(x, z);
+      let cut = windowed(ph, 0.39, 0.495, 0.5, 0.62);
+      if (cut > 0) {
+        for (let k = 0; k < round(37 * cut); k++) {
+          let a = ang - k * 0.054,
+            r = 19 + sin(k / 10) * 2;
+          R(k % 4 ? "y" : "w", x + r * cos(a), z + r * sin(a), 2, 2);
+          R("o", x + (r - 3) * cos(a), z + (r - 3) * sin(a));
+        }
+      }
+      if (act > 0.1) star(...at(18), round(1 + 2 * act));
+    }
+    function stance() {
+      const lunge = windowed(ph, 0.3, 0.46, 0.58, 0.77);
+      const channel = windowed(ph, 0.07, 0.41, 0.64, 0.93);
+      if (hero) {
+        Y = Y + round(2 * bell(ph, 0.1, 0.39) + lunge);
+      }
+      if (!hero) Y = Y - round(act * 2);
+      const lean = round(
+        (hero ? 3 * lunge - bell(ph, 0.08, 0.33) : channel) - pain * 3,
+      );
+      mantle();
+      for (let j of both) {
+        const x = round(j * (hero ? 4 + lunge * 2 : 3) + v * j * 2),
+          h = -round(max(0, j * v) * 3);
+        L("k", j * 2, Y - 7, x, h - 2, 5);
+        L(A, j * 2, Y - 7, x, h - 2, 3);
+        box(x - 2, h - 4, j > 0 ? 6 : 5, 3, hero ? "m" : "A", hero ? "b" : "L");
+        R("g", x - 2, h - 4, 4);
+        R("X", x + 1, h - 3, 2);
+      }
+      G.save();
+      G.translate(lean, 0);
+      if (!hero) locks(Y - (girl ? 22 : 21), false);
+      if (!hero) {
+        let d = round(8 * channel);
+        arm(1, 8 + round(3 * channel), Y - 10 - d);
+      }
+      garb();
+      if (hero) {
+        arm(-1, -6 + round(14 * guard), Y - 8 - round(guard * 4));
+        R("v", -6, Y - 15, 12, 2);
+        R("r", -4, Y - 15, 9);
+        R("y", 3, Y - 15);
+        for (let j of both) {
+          box(5 * j - 2, Y - 15, 5, 3, "A", "U");
+          R("w", j * 5 - 1, Y - 15, 2);
+          R("g", j * 5 - 1, Y - 12, 3);
+        }
+      }
+      top();
+      if (hero) {
+        sabre();
+        G.save();
+        G.translate(-14 + round(15 * guard), round(sin(beat) - 3 * guard));
+        shield();
+        G.restore();
+      } else {
+        let ax = round(-6 + 12 * channel),
+          az = Y - 9 - round(4 * channel);
+        arm(-1, ax, az);
+        if (monk) grimoire();
+        if (girl) {
+          if (channel > 0.06) {
+            const u = round(15 + sin(beat * 3)),
+              z = Y - 18 - round(4 * act);
+            diamond("B", u, z, 4, 6);
+            diamond("C", u, z, 3, 5);
+            diamond("l", u - 1, z - 1, 2, 3);
+            star(u, z, round(channel * 3));
+          }
+        }
+        if (cast) blessing();
+      }
+      G.restore();
+    }
+    function draw(g, i, sec, phase = 0, stun = 0, running = 0, defense = 0) {
+      fighting = true;
+      guard = defense;
+      G = g;
+      setup(2, i, sec, "idle", i > 3 ? "right" : "front");
+      pain = stun;
+      ph = phase;
+      cast = phase > 0;
+      stride = running;
+      act = windowed(ph, 0.03, 0.44, 0.57, 0.94);
+      hit = bell(ph, 0.33, 0.74);
+      if (i === 0) {
+        v = running * sin(t * 25);
+        Y += round(stun * 1.4) - round(2 * abs(v));
+      }
+      if (stun > 0.38) shut = true;
+      if (cast && hero) shut = false;
+      if (i < 3) stance();
+      else if (i === 3) slime();
+      else if (i === 4) serpent();
+      else dragon();
+    }
+
+    return { paint, draw };
   })();
   function jewel(x, b, r = 2) {
     diamond("B", x, b, r, r + 1);
@@ -5112,10 +5346,20 @@ const FieldArt = ((player) => {
         : "idle";
     const time = mode === "cast" ? min(0.999999, special) * 2.4 : sec;
     const n = first.indexOf(i);
-    if (n >= 0) originals(g, n, 0, 0, time, mode, dir);
+    if (n >= 0) originals.paint(g, n, 0, 0, time, mode, dir);
     else renderActor(g, i, 0, 0, time, mode, dir);
   }
 
+  // Local coordinates face the opposing side. Flip the full pose only once.
+  function battle(g, i, sec, pose) {
+    const n = first.indexOf(i);
+    if (n >= 0)
+      originals.draw(g, n, sec, pose.phase, pose.pain, pose.stride, pose.guard);
+    else {
+      const profile = [47, 48, 82, 87, 89, 96].includes(i);
+      renderActor(g, i, 0, 0, sec, "idle", profile ? "right" : "front", pose);
+    }
+  }
   // Cache native-resolution poses. World placement and camera movement are still done every frame.
   const frames = new Map();
   function draw(
@@ -5255,6 +5499,7 @@ const FieldArt = ((player) => {
   }
   return {
     catalog: fieldCatalog,
+    battle,
     draw,
     paint,
     party,
