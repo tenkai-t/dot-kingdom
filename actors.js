@@ -134,7 +134,9 @@ const BattleArt = (() => {
     const skill =
       stored && abs(time - stored.started - at) < 0.1 ? stored : null;
     const supporting = skill && ["h", "rv", "b"].includes(skill.kind);
-    const ranged = casters.has(i) || bows.has(i);
+    const ranged =
+      Theatre.kind(b) === "staff" ||
+      (!Theatre.kind(b) && (casters.has(i) || bows.has(i)));
     let phase = 0,
       v = 0,
       reach = 0,
@@ -227,6 +229,13 @@ const BattleArt = (() => {
       if (plan.firing) lift -= min(15, 18 * (time - plan.firing));
     }
     if (b.form === 2 || b.form === 3) lift += 4 + sin(time * 3) * 2;
+    if (!S.quiet && !b.dead) {
+      if (attack) [x, y, lift] = Theatre.motion(b, phase, x, y, lift);
+      if (!b.side && B.winAt != null) {
+        lift += 12 * abs(sin((B.t - B.winAt) * 6 + b.x * 0.4));
+        phase = 0.15;
+      }
+    }
     const z = round(y - lift);
     return {
       i,
@@ -293,6 +302,10 @@ const BattleArt = (() => {
         stride,
         guard,
       });
+      if (!b.side && b.c >= 1000) {
+        Ranch.tint(g, b.c);
+        Ranch.blit(g, b.c, tick / rate, true);
+      }
       if (b.sh) {
         // Shift saturated pigments while preserving eyes, outlines and highlights.
         const im = g.getImageData(0, 0, 100, 78),
@@ -442,6 +455,8 @@ const BattleArt = (() => {
   }
 
   function effects(g, o) {
+    Theatre.ko(g, o.b);
+    Theatre.weapon(g, o);
     if (o.light || o.b.dead || o.phase <= 0 || !o.targets.length) return;
     const { i, b, k, sign: f, time: t, phase: p, age, tint: c, targets } = o;
     const x = o.x,

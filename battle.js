@@ -61,7 +61,7 @@ function battleStatus() {
     )
     .join("");
   const preview = B.rite
-    ? Crown.hint(B)
+    ? Crown.hint(B) || Crown.detail(B)
     : B.plan
       ? B.plan.hint
       : B.breaking
@@ -91,6 +91,7 @@ function orders() {
       "<h3>行動順・状態　" +
         b.round +
         "ターン目</h3><p>" +
+        (b.rite ? Crown.detail(b) + "<br>" : "") +
         b.order
           .filter((x) => !x.dead)
           .map((x) => x.name)
@@ -161,7 +162,7 @@ function skillText(b, s) {
   );
 }
 const matchup = (b, t) => {
-  const m = elMul(b.el, t.el);
+  const m = Crown.factor(b, t);
   return "相性" + (m > 1 ? "◎" : m < 1 ? "△" : "○") + " ×" + m;
 };
 function mainCmd() {
@@ -169,7 +170,7 @@ function mainCmd() {
   if (!BT.pend || !b) return;
   BT.tcb = null;
   bmn(
-    `<div class="turn">${b.name} のターン</div><section class="commands">${button("bc", "たたかう", "atk", true)}${button("bc", "スキル", "skl", true)}${button("bc", "防御", "def", true)}${button("bc", "アイテム", "itm", false, BT.opts.arena)}${button("together", "連携技", "", false, typeof pairMenu !== "function")}${bossButton() || button("bc", "逃げる", "run", false, !!BT.opts.boss || !!BT.opts.arena)}</section>`,
+    `<div class="turn">${BT.auto && BT.rite && BT.plan && S.fl.command_watch ? "大技だけ手動 ｜ " : ""}${b.name} のターン</div><section class="commands">${button("bc", "たたかう", "atk", true)}${button("bc", "スキル", "skl", true)}${button("bc", "防御", "def", true)}${button("bc", "アイテム", "itm", false, BT.opts.arena)}${button("together", "連携技", "", false, typeof pairMenu !== "function")}${bossButton() || button("bc", "逃げる", "run", false, !!BT.opts.boss || !!BT.opts.arena)}</section>`,
   );
 }
 function skillMenu() {
@@ -322,6 +323,7 @@ function drawBattle(g, ts, dt) {
   const B = BT;
   if (!B || B.paused) return;
   dt *= 1 << (S.spd || 0);
+  if (!S.quiet && B.t < B.slowUntil) dt *= 0.43;
   B.t += dt;
   while (B.queue.length && B.queue[0].until <= B.t) B.queue.shift().resolve();
   for (let j = B.queue.length - 1; j >= 0; j--)
@@ -391,6 +393,7 @@ function drawBattle(g, ts, dt) {
     g.fillText(p.s, x, y, 62);
   }
   B.pp = B.pp.filter((p) => p.t < 0.9);
+  Theatre.stage(g, B);
   if (B.flash > 0 && !S.quiet) {
     box(g, "rgba(255,110,65," + B.flash * 0.22 + ")", 0, 0, 192, 224);
     B.flash -= dt * 2;

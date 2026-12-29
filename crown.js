@@ -1,4 +1,4 @@
-// Campaign-only encounters. The script and its monsters exist for one fight;
+// Campaign and opt-in trial encounters. The script and its monsters exist for one fight;
 // no phase, summons or new save keys are written to the player.
 const Crown = (() => {
   "use strict";
@@ -11,7 +11,7 @@ const Crown = (() => {
     boss4: ["shell", 2.65, 4],
     bossv: ["drain", 3.59, 5],
     boss5: ["sword", 2.05, 4],
-    boss6: ["dusk", 5.1, 5],
+    boss6: ["dusk", 4.55, 6],
   };
   const life = [0, 2.18, 2.24, 2.78];
   const names = {
@@ -25,11 +25,49 @@ const Crown = (() => {
     end: "終焉の星",
     dusk: "死の宣告",
   };
+  const traits = {
+    club: ["thunder", "st"],
+    fire: ["ice", "fz"],
+    ice: ["fire", "bn"],
+    shell: ["thunder", "dd"],
+    drain: ["holy", "bn"],
+    sword: ["holy", "dd"],
+    wing: ["ice", "fz"],
+    end: ["holy", "dd"],
+    dusk: ["holy", "dd"],
+  };
+  function factor(b, t) {
+    const z = BT?.rite;
+    if (t === z?.b && z && traits[z.kind][0] === b.el) return 1.55;
+    return elMul(b.el, t.el);
+  }
+  function status(t, k) {
+    let z = BT?.rite;
+    return z && t === z.b && traits[z.kind][1] === k ? 1.6 : 1;
+  }
+  function detail(B) {
+    const z = B.rite,
+      [e, a] = traits[z.kind];
+    return (
+      (z.fury ? "猛攻中　" : "") +
+      "弱点 " +
+      EL[e] +
+      "　有効 " +
+      { bn: "火傷", fz: "凍結", st: "スタン", dd: "防御低下" }[a]
+    );
+  }
   function start(B) {
     const data = B.opts.boss,
       rule = spec[data?.fl],
       b = B.bs.find((x) => x.boss && x.side && !x.hid);
-    if (!rule || !B.opts.story || B.opts.arena || !b || b.c !== data.c) return;
+    if (
+      !rule ||
+      (!B.opts.story && !B.opts.ritual) ||
+      B.opts.arena ||
+      !b ||
+      b.c !== data.c
+    )
+      return;
     let [kind, scale, interval] = rule;
     let n = alive(0).length;
     let base =
@@ -65,12 +103,13 @@ const Crown = (() => {
     B.order = [];
     B.bs = B.bs.filter((x) => !x.shade);
     z.age = 0;
+    z.fury = false;
     z.vulnerable = 0;
     z.curse = null;
     for (const ally of alive(0)) {
       // The seals gained on the journey restore magic between forms, not health.
-      ally.mp = min(ally.mmp, ally.mp + Math.ceil(ally.mmp * 0.47));
-      ally.st.shd = (ally.st.shd || 0) + r(ally.mhp * 0.19);
+      ally.mp = min(ally.mmp, ally.mp + Math.ceil(ally.mmp * 0.32));
+      ally.st.shd = (ally.st.shd || 0) + r(ally.mhp * 0.14);
     }
     z.transform = B.t || 0.001;
     await note(
@@ -98,6 +137,7 @@ const Crown = (() => {
       1100,
     );
     z.transform = null;
+    Theatre.cut(b, b.form === 2 ? "黒翼の覚醒" : "終焉の太陽");
   }
   async function summon(B, sp, name, hp) {
     let z = B.rite,
@@ -120,18 +160,22 @@ const Crown = (() => {
     z.age++;
     B.plan = null;
     if (z.vulnerable) z.vulnerable--;
+    if (!z.fury && b.hp <= b.mhp * 0.48) {
+      z.fury = true;
+      await note(b.name + "が攻勢に出た！", 480);
+    }
     const spawn = (z.age - 1) % z.interval === 0;
     if (kind === "wing" && z.age === 1 && !B.bs.some((x) => x.shade))
       await summon(B, 46, "闇の眷属", 0.18);
     if (kind === "drain" && spawn && z.age <= 6 && !B.bs.some((x) => x.shade))
       await summon(B, 26, "吸血コウモリ", 0.28);
-    if (kind === "dusk" && spawn) {
-      const soul = await summon(B, 14, "囚われた魂", 0.14);
+    if (kind === "dusk" && spawn && alive(0).length) {
+      const soul = await summon(B, 14, "囚われた魂", z.fury ? 0.33 : 0.25);
       let team = alive(0);
       z.curse = {
         target: team[floor((z.age - 1) / z.interval) % team.length],
         soul,
-        left: 3,
+        left: z.fury ? 2 : 3,
       };
     }
     if (kind === "dusk" && !z.curse) return;
@@ -166,7 +210,7 @@ const Crown = (() => {
     if (p)
       return (
         {
-          club: "大振り！ 全員で防御して反撃",
+          club: "大振り！ 半数以上が防御で反撃の隙",
           fire: marked(p)
             ? "炎が弱まった！ 着地が狙い目"
             : "飛翔！ 弓と魔法で炎を弱めるか防御",
@@ -246,6 +290,31 @@ const Crown = (() => {
   function ai(B, b) {
     const { kind, age } = B.rite;
     let t = pick(alive(0));
+    if (
+      !b.shade &&
+      B.rite.fury &&
+      age % 2 === 1 &&
+      !["fire", "end", "dusk", "drain", "sword", "wing"].includes(kind)
+    ) {
+      return {
+        k: "skl",
+        t,
+        s: {
+          n: {
+            club: "薙ぎ払い",
+            ice: "氷の花",
+            shell: "震脚",
+            drain: "紅の渦",
+            sword: "闇の刃",
+            wing: "影の羽根",
+          }[kind],
+          k: kind === "ice" || kind === "drain" ? "m" : "p",
+          tg: "E",
+          mp: 0,
+          m: kind === "club" ? 0.69 : 1.02,
+        },
+      };
+    }
     if (b.shade || kind === "club") return { k: "atk", t };
     if (kind === "sword" && age % 2 === 0) return { k: "atk", t };
     let magic = b.mat > b.atk;
@@ -293,6 +362,10 @@ const Crown = (() => {
     if (actor?.side && !t.side && p?.firing && z.kind === "wing")
       d = min(d, r(t.mhp * 0.36));
     if (actor?.side && !t.side && !p?.firing) {
+      if (z.fury && !actor.shade)
+        d *= ["fire", "drain", "end", "wing", "sword", "dusk"].includes(z.kind)
+          ? 1.035
+          : 1.12;
       d = min(
         d,
         t.mhp *
@@ -314,7 +387,7 @@ const Crown = (() => {
   function freeSoul(B) {
     B.rite.curse = null;
     B.plan = null;
-    for (let t of alive(0)) t.mp = min(t.mmp, t.mp + Math.ceil(t.mmp * 0.2));
+    for (let t of alive(0)) t.mp = min(t.mmp, t.mp + Math.ceil(t.mmp * 0.16));
   }
   async function release(B) {
     let p = B.plan,
@@ -356,7 +429,7 @@ const Crown = (() => {
     if (k === "ice") power *= 1 - (0.74 * p.count) / p.goal;
     if (success)
       power *=
-        { fire: 0.27, shell: 0.43, wing: 0.42, end: 0.19, dusk: 0.3 }[k] || 1;
+        { fire: 0.27, shell: 0.43, wing: 0.42, end: 0.19, dusk: 0.39 }[k] || 1;
     let gain = 0;
     for (let hit = 0; hit < (k === "fire" ? 2 : 1); hit++) {
       p.firing = B.t || 0.01;
@@ -403,7 +476,7 @@ const Crown = (() => {
       for (let t of alive(0)) {
         let q = min(
           t.mmp - t.mp,
-          Math.ceil(t.mmp * (k === "fire" ? 0.34 : 0.15)),
+          Math.ceil(t.mmp * (k === "fire" ? 0.34 : 0.13)),
         );
         t.mp += q;
         if (q) pop(t, "MP+" + q, "#94edff");
@@ -667,6 +740,9 @@ const Crown = (() => {
 
   return {
     start,
+    factor,
+    status,
+    detail,
     cleanup,
     ascend,
     round,

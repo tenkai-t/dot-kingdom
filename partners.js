@@ -68,7 +68,7 @@ function knownPairs() {
       out.push({ ...d, id, label, key: d.a + "_" + id, need });
     }
   }
-  return out;
+  return out.concat(Ranch.pairs());
 }
 function pairReason(p, b) {
   if (p.need) return p.need;
@@ -186,6 +186,7 @@ async function playPair(b, c) {
   );
   b.mp -= p.mp;
   BT.used[p.key] = true;
+  Theatre.cut(b, p.n);
   BT.link = { u, v, t, color: p.color, at: BT.t };
   u.an = v.an = "cast";
   u.at = v.at = 0;
@@ -206,7 +207,17 @@ async function playPair(b, c) {
     await wait(305);
     x.an = "idle";
   }
-  if (p.b === 1) {
+  if (p.effect) {
+    await blow(u, 1.28, u.mat > u.atk ? "m" : "p");
+    await blow(v, 1.43, v.mat > v.atk ? "m" : "p");
+    if (p.effect === "duo") t.buff.dd = 3;
+    else
+      for (const x of alive(0)) {
+        if (p.effect === "star")
+          x.st.shd = (x.st.shd || 0) + Math.ceil(v.mat * 0.55 + 8);
+        else x.buff.sp = 3;
+      }
+  } else if (p.b === 1) {
     await blow(u, 1.63);
     for (const ally of alive(0)) {
       ally.st.shd = (ally.st.shd || 0) + Math.ceil(v.mat * 0.55 + 3);

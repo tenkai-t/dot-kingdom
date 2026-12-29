@@ -59,6 +59,8 @@ function restoreExtras(s, o) {
   }
   if (validDaily(o.daily)) s.daily = o.daily;
   if (!s.daily && o.daily === null) s.daily = null;
+  Ranch.restore(s, o);
+  Journal.restore(s, o);
   return s;
 }
 function rawSlot(i) {
@@ -76,6 +78,10 @@ function storeSlot(i, source = S, fresh = false) {
   }
   try {
     const copy = { ...source, ts: Date.now() };
+    if (source === S) {
+      Journal.mark();
+      copy.explore = S.explore;
+    }
     if (source === S) copy.pos = { m: MAP, x: P.x, y: P.y, d: P.d };
     if (fresh && !copy.daily) copy.daily = null;
     if (!("daily" in copy)) {
@@ -287,12 +293,23 @@ const groups = [
       ["ach", "実績"],
     ],
   ],
+  [
+    "王国",
+    [
+      ["realm", "復興"],
+      ["ranch", "牧場"],
+      ["tower", "試練"],
+    ],
+  ],
   ["設定", [["set", "設定"]]],
 ];
 function navigate(key, back = false) {
   if (!back && route && key !== route) backStack.push(route);
   route = key;
   const actions = {
+    realm: () => Council.town(),
+    ranch: () => Ranch.menu(),
+    tower: () => Spire.menu(),
     party: partyV,
     equip: () => equipV(S.party[0]),
     quest: questV,
@@ -340,6 +357,11 @@ function goBack() {
   if ($("#ov [data-a=it]") || $("#ov [data-a=wing]")) return itemV();
   if ($("#ov [data-a=approve]"))
     return equipV(+$("#ov [data-a=approve]").dataset.i);
+  if ($('#ov [data-a="evolve"]'))
+    return Ranch.pet(+$('#ov [data-a="evolve"]').dataset.i.split(":")[0]);
+  if ($('#ov [data-a="post"]')) return Ranch.menu();
+  if ($('#ov [data-a="nggo"],#ov [data-a="ngpick"]')) return Spire.menu();
+  if ($('#ov [data-a="fund"]')) return Council.town();
   if (backStack.length) return navigate(backStack.pop(), true);
   cl2();
 }
@@ -390,13 +412,22 @@ window.addEventListener("blur", resetInput);
 document.addEventListener("visibilitychange", resetInput);
 function preferences() {
   return (
+    button(
+      "watch",
+      "オート中の大技 " + (S.fl.command_watch ? "自分で指示" : "自動で対処"),
+    ) +
     button("guide", "道しるべ " + (S.guide === false ? "OFF" : "ON")) +
     button("quiet", "光・揺れを抑える " + (S.quiet ? "ON" : "OFF")) +
     "<br>"
   );
 }
 function handleAction(a, i, t) {
-  if (a === "slot") confirmSlot(+i, slotMode);
+  if (Council.act(a, i) || Ranch.act(a, i) || Spire.act(a, i)) return true;
+  if (a === "watch") {
+    S.fl.command_watch = S.fl.command_watch ? 0 : 1;
+    save();
+    setV();
+  } else if (a === "slot") confirmSlot(+i, slotMode);
   else if (a === "replaceSlot") writeTo(+i, slotMode);
   else if (a === "undoSlot") slots(slotMode);
   else if (a === "goback" || a === "slotback") goBack();
@@ -471,7 +502,9 @@ function objectiveCard() {
       journey()[1] +
       "</p>" +
       (typeof ledger === "function" ? ledger() : "") +
-      button("mv", "地図を見る", "map", true),
+      button("mv", "地図を見る", "map", true) +
+      button("mv", "王国 Lv." + Hearth.lv(), "realm") +
+      button("mv", "牧場", "ranch"),
   );
 }
 function fieldGuide(g, cx, cy, ts) {
@@ -520,6 +553,7 @@ function drawAtlas() {
       : "";
   ov(
     mhead() +
+      Journal.travelInfo() +
       panel(
         "<h3>現在地　" +
           m.n +
@@ -532,7 +566,7 @@ function drawAtlas() {
       panel(
         "<b>ワールドマップ</b>　<small>" +
           (WARPOK[MAP] ? "訪れた町へワープ" : "ここではワープ不可") +
-          '</small><canvas id="world" width="288" height="100"></canvas>' +
+          '</small><canvas id="world" width="288" height="120"></canvas>' +
           WMG.map(
             ([g, ms]) =>
               "<h4>" +
@@ -544,7 +578,11 @@ function drawAtlas() {
                   (m) =>
                     '<div class="row">' +
                     (MAP === m ? "◆ " : "") +
+                    "<span>" +
                     MAPS[m].n +
+                    "<br><small>" +
+                    Journal.report(m) +
+                    "</small></span>" +
                     (TOWNS[m] && WINGD[m] && WARPOK[MAP]
                       ? button("wp", "ワープ", m, true)
                       : "") +

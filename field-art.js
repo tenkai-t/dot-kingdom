@@ -5543,6 +5543,7 @@ const FieldArt = ((player) => {
       d = "d",
       moving = false,
       seed = 0,
+      pet = 0,
       shiny = false,
       boss = false,
       world = false,
@@ -5562,7 +5563,14 @@ const FieldArt = ((player) => {
       !quiet && !moving && d !== "u" && !title && !world && phase < 2.4
         ? phase / 2.4
         : 0;
-    const key = [i, d, +moving, +!!special, seed].join("/");
+    const key = [
+      i,
+      d,
+      +moving,
+      +!!special,
+      seed,
+      pet ? Ranch.form(pet) : 0,
+    ].join("/");
     let frame = frames.get(key);
     if (!frame) {
       if (frames.size >= 72) frames.delete(frames.keys().next().value);
@@ -5578,6 +5586,10 @@ const FieldArt = ((player) => {
     if (frame.tick !== tick) {
       frame.ctx.clearRect(-44, -52, 88, 64);
       paint(frame.ctx, i, sec, d, moving, special, quiet);
+      if (pet) {
+        Ranch.tint(frame.ctx, pet);
+        Ranch.blit(frame.ctx, pet, sec);
+      }
       frame.tick = tick;
     }
     g.save();
@@ -5661,6 +5673,7 @@ const FieldArt = ((player) => {
           draw(g, SP(c), x * 16 + 8 - cx, z * 16 + 16 - cy, ms, {
             d,
             moving: moving && (!index || prev !== a),
+            pet: c >= 1000 ? c : 0,
             shiny: S.inst?.[c]?.sh,
             heal: true,
             seed: index * 1.65 + 2.45,

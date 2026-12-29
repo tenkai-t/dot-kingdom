@@ -513,12 +513,14 @@ const KingdomArt = (() => {
       mine = /^(under|depth|rock)/.test(m),
       dusk = /^(castle\d|throne)/.test(m),
       abyss = m.startsWith("abyss"),
-      dungeon = /^(ice|under|cave|dark|abyss|maze|castle\d)/.test(m);
+      dungeon = /^(ice|under|cave|dark|ravine|vault|abyss|maze|castle\d)/.test(
+        m,
+      );
     const soil = sand
       ? "sand"
       : snow
         ? "snow"
-        : /camp|shrine/.test(m)
+        : /camp|shrine|grove/.test(m)
           ? "pine"
           : "meadow";
     const rock = snow
@@ -863,7 +865,7 @@ const KingdomArt = (() => {
           );
       }
       if (h === "d") {
-        let id = i === 3 ? 5 : i === 10 ? 6 : 7,
+        let id = i === 3 ? 5 : i === 10 || i === 7 ? 6 : 7,
           xx = u - 7;
         oval(g, "#18153365", xx + 2, v, 64, 5);
         if (snow) {
@@ -899,9 +901,9 @@ const KingdomArt = (() => {
       timber(g, 112, 289);
       pot(g, 220, 285, q);
       pot(g, 204, 291, q);
-      for (let x of [167, 275, 389, 455]) {
+      for (let x of [389, 455]) {
         pot(g, x, 158, q);
-        if (x === 275 || x === 455) timber(g, x - 19, 158);
+        if (x === 455) timber(g, x - 19, 158);
       }
       for (let x of [80, 512]) {
         for (let y of [257, 429]) {
@@ -982,7 +984,15 @@ const KingdomArt = (() => {
       });
     }
     if (m === "field1") stamp(g, 20, 16 * T + 16, 17 * T - 1, 54, 45);
-    return { m, c, motion, key: [m, atlas(), !!S.fl.boss1].join("/") };
+    Trails.landscape(g, m);
+    Hearth.ground(g, m, stamp);
+    Ranch.ground(g, m);
+    return {
+      m,
+      c,
+      motion,
+      key: [m, atlas(), Trails.ready(), !!S.fl.boss1, Hearth.key()].join("/"),
+    };
   }
 
   function sign(g, x, y, t) {
@@ -1015,7 +1025,9 @@ const KingdomArt = (() => {
     R(g, c[2], x + sin(t * 0.6) * 4, y - 12 - r((t * 4) % 11), 1, 2);
   }
   function draw(g, cx, cy, ts) {
-    const key = [MAP, atlas(), !!S.fl.boss1].join("/");
+    const key = [MAP, atlas(), Trails.ready(), !!S.fl.boss1, Hearth.key()].join(
+      "/",
+    );
     if (live?.key !== key) {
       live = build(MAP);
       prints = [];
@@ -1090,6 +1102,9 @@ const KingdomArt = (() => {
       if (type === "flame" || type === "violet")
         fire(g, x, y, t * 0.009 + u, type === "violet");
     }
+    Trails.animate(g, MAP, ts);
+    Hearth.animate(g, MAP, ts);
+    Ranch.animate(g, MAP, ts);
     if (MAP === "snow1" || MAP === "snowvil") {
       let k = P.x + "-" + P.y;
       if (lastStep !== k) {
