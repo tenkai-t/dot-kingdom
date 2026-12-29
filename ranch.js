@@ -182,15 +182,13 @@ const Ranch = (() => {
     let list = herd(),
       start = (S.fl.herd_page || 0) * 6;
     if (start >= list.length) start = 0;
-    return list
-      .slice(start, start + 6)
-      .map((c, j) => ({
-        x: spots[j][0],
-        y: spots[j][1],
-        t: "companion",
-        c,
-        n: NM(c),
-      }));
+    return list.slice(start, start + 6).map((c, j) => ({
+      x: spots[j][0],
+      y: spots[j][1],
+      t: "companion",
+      c,
+      n: NM(c),
+    }));
   }
   function ground(g, m) {
     if (m !== "pasture") return;
@@ -617,6 +615,7 @@ const Ranch = (() => {
       tint(g, c, f);
       blit(g, c, t, false, f);
     }
+    if (d.sh) FieldArt.applyShiny(g);
     if (reveal) {
       let bloom = max(0, 1 - Math.abs(age - 0.93) * 4);
       if (bloom) {

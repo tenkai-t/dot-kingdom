@@ -306,23 +306,7 @@ const BattleArt = (() => {
         Ranch.tint(g, b.c);
         Ranch.blit(g, b.c, tick / rate, true);
       }
-      if (b.sh) {
-        // Shift saturated pigments while preserving eyes, outlines and highlights.
-        const im = g.getImageData(0, 0, 100, 78),
-          a = im.data;
-        for (let j = 0; j < a.length; j += 4)
-          if (a[j + 3]) {
-            const r = a[j],
-              v = a[j + 1],
-              z = a[j + 2];
-            if (max(r, v, z) - min(r, v, z) > 48 && max(r, v, z) > 100) {
-              a[j] = 0.28 * r + 0.72 * v;
-              a[j + 1] = 0.28 * v + 0.72 * z;
-              a[j + 2] = 0.28 * z + 0.72 * r;
-            }
-          }
-        g.putImageData(im, 0, 0);
-      }
+      if (b.sh) FieldArt.applyShiny(g);
       if (pain > 0.62 || b.dead) {
         g.save();
         g.globalCompositeOperation = "source-atop";

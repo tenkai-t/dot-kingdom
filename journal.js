@@ -78,6 +78,7 @@ const Journal = (() => {
             D(c).hp,
             D(c).mp,
             D(c).lv,
+            +!!D(c).sh,
             Ranch.bond(c),
             Ranch.form(c),
             ...Object.values(D(c).e),
@@ -105,7 +106,7 @@ const Journal = (() => {
       if (cv.width === 48) {
         let c = +cv.dataset.pet;
         if (!D(c)) continue;
-        let g = cv.getContext("2d");
+        let g = cv.getContext("2d", { willReadFrequently: !!D(c).sh });
         g.clearRect(0, 0, 48, 48);
         g.save();
         g.translate(24, 43);
@@ -119,6 +120,7 @@ const Journal = (() => {
         if (c >= 1000) {
           Ranch.tint(g, c);
           Ranch.blit(g, c, S.quiet ? 0 : t * 0.001);
+          if (D(c).sh) FieldArt.applyShiny(g);
         }
         g.restore();
       } else Ranch.portrait(cv, S.quiet ? 0 : t * 0.001);

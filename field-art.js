@@ -5531,6 +5531,28 @@ const FieldArt = ((player) => {
       renderActor(g, i, 0, 0, sec, "idle", profile ? "right" : "front", pose);
     }
   }
+  // Only use an isolated sprite canvas. Apply after evolution and before world overlays.
+  function applyShiny(g) {
+    // Shift saturated pigments while preserving eyes, outlines and highlights.
+    const im = g.getImageData(0, 0, g.canvas.width, g.canvas.height),
+      a = im.data;
+    for (let j = 0; j < a.length; j += 4)
+      if (a[j + 3]) {
+        const r = a[j],
+          v = a[j + 1],
+          z = a[j + 2];
+        if (
+          Math.max(r, v, z) - Math.min(r, v, z) > 48 &&
+          Math.max(r, v, z) > 100
+        ) {
+          a[j] = 0.28 * r + 0.72 * v;
+          a[j + 1] = 0.28 * v + 0.72 * z;
+          a[j + 2] = 0.28 * z + 0.72 * r;
+        }
+      }
+    g.putImageData(im, 0, 0);
+  }
+
   // Cache native-resolution poses. World placement and camera movement are still done every frame.
   const frames = new Map();
   function draw(
@@ -5570,6 +5592,7 @@ const FieldArt = ((player) => {
       +!!special,
       seed,
       pet ? Ranch.form(pet) : 0,
+      +!!shiny,
     ].join("/");
     let frame = frames.get(key);
     if (!frame) {
@@ -5577,7 +5600,7 @@ const FieldArt = ((player) => {
       const tile = document.createElement("canvas");
       tile.width = 88;
       tile.height = 64;
-      const ctx = tile.getContext("2d");
+      const ctx = tile.getContext("2d", { willReadFrequently: !!shiny });
       ctx.translate(44, 52);
       ctx.imageSmoothingEnabled = false;
       frame = { tile, ctx };
@@ -5590,6 +5613,7 @@ const FieldArt = ((player) => {
         Ranch.tint(frame.ctx, pet);
         Ranch.blit(frame.ctx, pet, sec);
       }
+      if (shiny) applyShiny(frame.ctx);
       frame.tick = tick;
     }
     g.save();
@@ -5683,6 +5707,7 @@ const FieldArt = ((player) => {
   }
   return {
     catalog: fieldCatalog,
+    applyShiny,
     battle,
     draw,
     paint,
