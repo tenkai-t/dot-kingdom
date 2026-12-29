@@ -109,8 +109,9 @@ const BattleArt = (() => {
             (n === 4 ? 29 : 19) / (high.has(i) ? 36 : low.has(i) ? 24 : 30),
           );
         if (i === 16 || i === 29) k = min(k, (offset - 3) / 29);
+        if (b.form) k = n === 1 ? [0, 1.75, 1.69, 1.85][b.form] : 1.34;
         b.size = k;
-        b.x = side ? 192 - offset : offset;
+        b.x = b.form ? 130 : side ? 192 - offset : offset;
         b.y = y;
       });
     }
@@ -221,6 +222,11 @@ const BattleArt = (() => {
           shell: "#ffbf7b",
           dusk: "#c592ff",
         }[plan.kind] || gold;
+    if (B.rite?.b === b && plan?.kind === "fire" && !b.dead) {
+      lift += 18 + 4 * sin(time * 5);
+      if (plan.firing) lift -= min(15, 18 * (time - plan.firing));
+    }
+    if (b.form === 2 || b.form === 3) lift += 4 + sin(time * 3) * 2;
     const z = round(y - lift);
     return {
       i,
@@ -256,9 +262,9 @@ const BattleArt = (() => {
     const { i, b, phase, pain, stride, guard } = o;
     let f = frames.get(b);
     if (!f) {
-      const tile = pixelCanvas(100, 68),
+      const tile = pixelCanvas(100, 78),
         ctx = tile.getContext("2d", { willReadFrequently: !!b.sh });
-      ctx.translate(50, 54);
+      ctx.translate(50, 64);
       ctx.imageSmoothingEnabled = false;
       f = { tile, ctx };
       frames.set(b, f);
@@ -274,20 +280,22 @@ const BattleArt = (() => {
       round(stride * 10),
       guard,
       b.dead,
+      b.form,
       !!b.sh,
     ].join("/");
     if (f.key !== key) {
       const g = f.ctx;
-      g.clearRect(-50, -54, 100, 68);
+      g.clearRect(-50, -64, 100, 78);
       FieldArt.battle(g, i, tick / rate, {
         phase,
+        form: b.form,
         pain: b.dead ? 1 : pain,
         stride,
         guard,
       });
       if (b.sh) {
         // Shift saturated pigments while preserving eyes, outlines and highlights.
-        const im = g.getImageData(0, 0, 100, 68),
+        const im = g.getImageData(0, 0, 100, 78),
           a = im.data;
         for (let j = 0; j < a.length; j += 4)
           if (a[j + 3]) {
@@ -306,7 +314,7 @@ const BattleArt = (() => {
         g.save();
         g.globalCompositeOperation = "source-atop";
         g.fillStyle = b.dead ? "#2d34548c" : "#ffefc280";
-        g.fillRect(-50, -54, 100, 68);
+        g.fillRect(-50, -64, 100, 78);
         g.restore();
       }
       f.key = key;
@@ -331,7 +339,7 @@ const BattleArt = (() => {
       } else box(g, n % 3 ? c : white, xx, yy);
     }
   }
-  function body(g, o) {
+  function body(g, o, B) {
     const {
       b,
       i,
@@ -387,6 +395,14 @@ const BattleArt = (() => {
           );
       }
     }
+    if (
+      B.rite?.b === b &&
+      !b.dead &&
+      B.plan?.kind === "shell" &&
+      !B.plan.count
+    ) {
+      dotOval(g, "#b1f9fb50", x, o.m, radius * 2, 32);
+    }
     const tile = frame(o);
     const draw = (offset = 0) => {
       g.save();
@@ -402,8 +418,8 @@ const BattleArt = (() => {
         }
       }
       const w = round(100 * k),
-        h = round(68 * k);
-      g.drawImage(tile, -round(w * 0.5), -round((h * 54) / 68), w, h);
+        h = round(78 * k);
+      g.drawImage(tile, -round(w * 0.5), -round((h * 64) / 78), w, h);
       g.restore();
     };
     if (!light && o.trail > 0.2) {
@@ -623,7 +639,7 @@ const BattleArt = (() => {
           Number(a.attack || a.cast) - Number(b.attack || b.cast) ||
           a.ground - b.ground,
       );
-    for (let o of sorted) body(g, o);
+    for (let o of sorted) body(g, o, B);
     for (let o of sorted) effects(g, o);
     for (let o of sorted) {
       overlay(g, o, B);

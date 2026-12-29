@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="kingdom-build" content="Ver 3.3.0"><title>ドット王国の冒険</title>
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="kingdom-build" content="Ver 3.4.0"><title>ドット王国の冒険</title>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
@@ -137,7 +137,7 @@ const NPC={village:[{x:3,y:5,c:K.cook,t:'inn',n:'宿屋の主人'},{x:10,y:5,c:K
 {x:14,y:12,c:K.kappa,t:'quest',kind:'fetch',item:'item_sara',fl:'q_kappa',n:'河童',start:['大変じゃ！ ゴブリンの洞くつで、大事な「かっぱの皿」を落としてしまったんじゃ。','取り返してきてくれたら、力の指輪を礼にやるぞ。'],prog:['皿は洞くつの宝箱に入っているかもしれんのう。'],done:['おお、それじゃ！ わしのかっぱの皿じゃ！','約束どおり、力の指輪をやるぞ。大事に使うんじゃ。'],after:['皿を取り返してくれて、ありがとうじゃ。'],rw:{eq:'ring_a'}},
 {x:12,y:10,c:-1,t:'save',n:'セーブの標識'}],
 field1:[{x:11,y:11,c:K.mahoutsukai,t:'talk',n:'魔法使い',text:['ほほう、旅の勇者か。わしは魔法使いじゃ。','今はまだ、力を貸すときではない。洞くつの騎士を助け、村に平和を取り戻したら、村でわしと会おう。']},{x:6,y:6,c:K.rabbit,t:'talk',n:'ウサギ',text:['この辺のモンスターは弱いよ。でも、ときどき仲間になりたがるのもいるんだって！']}],
-cave1:[{x:10,y:11,c:K.kishi,t:'join',who:K.kishi,n:'騎士',fl:'j_knight',need:'key_cage',pre:['むっ、助けに来てくれたのか！ 私は騎士だ。','…すまない、この檻には鍵がかかっておる。洞くつのどこかに「檻の鍵」があるはずだ。取ってきてはくれまいか。'],text:['檻を開けてくれたか、感謝する！ 私は騎士だ。','奥にいるオーガを、私たちで倒そう。盾なら任せてくれ！'],yes:'騎士が仲間になった！'},{x:4,y:2,c:-1,t:'heal',n:'回復の泉'}],
+cave1:[{x:10,y:11,c:K.kishi,t:'join',who:K.kishi,n:'騎士',fl:'j_knight',need:'key_cage',pre:['むっ、助けに来てくれたのか！ 私は騎士だ。','…すまない、この檻には鍵がかかっておる。洞くつのどこかに「檻の鍵」があるはずだ。取ってきてはくれまいか。'],text:['檻を開けてくれたか、感謝する！ 私は騎士だ。','奥にいるオーガを、私たちで倒そう。盾なら任せてくれ！'],yes:'騎士が仲間になった！'}],
 desert:[{x:5,y:10,c:K.dwarf,t:'join',who:K.dwarf,n:'ドワーフ',fl:'j_dwarf',need:'boss2',pre:['おう、旅人か。わしは鍛冶屋のドワーフじゃ。','遺跡のドラゴンは強敵じゃぞ。まず腕を磨くんじゃ。ドラゴンを倒したら、また話しかけてくれ。'],text:['おう、ドラゴンを倒したか！ 見事なものじゃ。','わしの斧も、まだまだ役に立つはずじゃ。共に行こう！'],yes:'ドワーフが仲間になった！'},{x:14,y:5,c:K.explorer,t:'talk',n:'探検家',text:['南の遺跡には、とても強いドラゴンがいるらしい。','準備は万全にしておけよ。']}],ruins:[]};
 const BOSS={cave1:{x:6,y:2,c:K.ogre,fl:'boss1',lv:10,r:1,mul:2.1,ro:0,n:'オーガ',pre:['グオオオ！ ここから先へは通さんぞ！'],post:['オーガを倒した！ 洞くつの奥に、階段が現れた…。']},
 ruins:{x:6,y:3,c:K.dragon,fl:'boss2',lv:21,r:2,mul:3.6,am:2.4,ro:0,n:'ドラゴン',pre:['遺跡の奥から、巨大なドラゴンが現れた！'],post:['ドラゴンを倒した！','遺跡の奥に、雪山へ続く階段が現れた…。']}};
@@ -187,7 +187,7 @@ townLink('snowvil','snow1',18,12);
 addDg('ice1',{n:'氷の洞窟 1F',w:34,h:28,sd:101,f:'i',wl:'#',nr:10,wx:-1,enc:{pool:['snowman','penguin','wolf','owl','bear','fish'],lv:[24,30],r:2,t:'i',rate:.11,hm:1.25,am:1.3,grp:[2,3,3]},ch:[{fl:'c10',rw:{eq:'silver_sword'}},{fl:'c11',rw:{it:{hipotion:5,ether:3}}},{fl:'c12',rw:{g:900}}],
 npc:rs=>{const r=rs[Math.floor(rs.length/2)];return[{x:r.cx+1,y:r.cy,c:K.penguin,t:'join',who:K.penguin,n:'ペンギン',fl:'j_peng',text:['ペ、ペンギンです…。ここは寒くて、困っていました。','あなたたちと一緒なら、寒くても平気です！'],yes:'ペンギンが仲間になった！'}]}});
 addDg('ice2',{n:'氷の洞窟 2F',w:36,h:30,sd:102,f:'i',wl:'#',nr:11,wx:-1,enc:{pool:['snowman','wolf','gargoyle','jelly','crab','golem'],lv:[28,34],r:2,t:'i',rate:.11,hm:1.25,am:1.3,grp:[2,3,3,4]},ch:[{fl:'c13',rw:{eq:'crystal_staff'}},{fl:'c14',rw:{eq:'iron_armor'}},{fl:'c15',rw:{it:{megapotion:3,megaether:2}}}],
-npc:rs=>{const r=rs[rs.length-1];return[{x:r.cx-2,y:r.cy,c:-1,t:'heal',n:'回復の泉'}]},boss:{fl:'boss3',c:K.yukionna,lv:36,r:2,mul:3.9,am:1.9,ro:3,n:'雪女',pre:['…誰じゃ、わらわの眠りを妨げるのは。','氷漬けにしてくれよう…！'],post:['雪女を倒した！','洞窟の奥に、さらに深い地底へ続く階段が現れた…。']}});
+boss:{fl:'boss3',c:K.yukionna,lv:36,r:2,mul:3.9,am:1.9,ro:3,n:'雪女',pre:['…誰じゃ、わらわの眠りを妨げるのは。','氷漬けにしてくれよう…！'],post:['雪女を倒した！','洞窟の奥に、さらに深い地底へ続く階段が現れた…。']}});
 // --- region 4: underground
 addDg('under1',{n:'地底の洞窟 上層',w:42,h:36,sd:103,f:'m',wl:'#',nr:16,enc:{pool:['golem','mandrake','beetle','ladybug','spider','mimic','bat','turtle'],lv:[32,40],r:2,t:'m',rate:.11,hm:1.25,am:1.3,grp:[2,3,3,4]},ch:[{fl:'c16',rw:{eq:'ring_s3'}},{fl:'c17',rw:{it:{megapotion:4,revive:3}}},{fl:'c18',rw:{eq:'mithril_sword'}}],
 npc:rs=>{const r=rs[Math.floor(rs.length/2)];return[{x:r.cx+1,y:r.cy,c:K.robot,t:'join',who:K.robot,n:'ロボット',fl:'j_robot',text:['ピピ…。ワレワレは、ここで迷子になっていた。','キミたちの旅に、同行を希望する。ピピ。'],yes:'ロボットが仲間になった！'}]}});
@@ -196,7 +196,7 @@ join:{c:K.barbarian,n:'バーバリアン',fl:'j_barb',need:'boss4',pre:['ガハ
 t1:{c:K.dwarf,n:'ドワーフ',text:['ここは地底のドワーフの里じゃ。','この先の洞窟の奥に、巨大なゴーレムが眠っておるぞ。']},t2:{c:K.explorer,n:'探検家',text:['魔王城へ行くには、まずゴーレムを倒さなきゃならない。','野営地では、最後の準備ができるらしい。']}});
 {const r=MAPS.under1.rooms[4],g=MAPS.under1.g;g[r.cy][r.cx]='p';g[r.cy][r.cx+1]='p';(WARP.under1=WARP.under1||[]).push({x:r.cx,y:r.cy,to:'depths',tx:9,ty:14},{x:r.cx+1,y:r.cy,to:'depths',tx:10,ty:14});WARP.depths=[{x:9,y:15,to:'under1',tx:r.cx,ty:r.cy+1},{x:10,y:15,to:'under1',tx:r.cx+1,ty:r.cy+1}]}
 addDg('under2',{n:'地底の洞窟 下層',w:38,h:32,sd:104,f:'m',wl:'#',nr:12,enc:{pool:['golem','gargoyle','mimic','octopus','eyeball','flame','mummy'],lv:[38,46],r:3,t:'m',rate:.11,hm:1.25,am:1.3,grp:[2,3,3,4]},ch:[{fl:'c19',rw:{eq:'mithril_armor'}},{fl:'c20',rw:{eq:'sage_staff'}},{fl:'c21',rw:{it:{megapotion:5,megaether:4}}}],
-npc:rs=>{const r=rs[rs.length-1];return[{x:r.cx-2,y:r.cy,c:-1,t:'heal',n:'回復の泉'}]},boss:{fl:'boss4',c:K.golem,lv:48,r:3,mul:3.8,am:1.9,ro:0,n:'ゴーレム',pre:['ゴゴゴゴ…。侵入者を、排除する…。'],post:['ゴーレムを倒した！','洞窟の奥に、地上へ続く階段が現れた。']}});
+boss:{fl:'boss4',c:K.golem,lv:48,r:3,mul:3.8,am:1.9,ro:0,n:'ゴーレム',pre:['ゴゴゴゴ…。侵入者を、排除する…。'],post:['ゴーレムを倒した！','洞窟の奥に、地上へ続く階段が現れた。']}});
 // --- region 5: camp, castle, throne
 addTown('camp',{n:'最後の野営地',fill:'.',bd:'T',r1:'r',r2:'R',inn:K.nurse,ip:200,shop:K.farmer,sl:ALLI,ws:K.blacksmith,wl:['dragon_sword','star_staff','dragon_armor','ring_s4','ring_a4','amulet4'],tav:K.cowboy,
 join:{c:K.valkyrie,n:'ヴァルキリー',fl:'j_valk',text:['魔王城へ向かうのですね。わたしはヴァルキリー。','この槍を、あなたがたに預けます。最後まで共に戦いましょう！'],yes:'ヴァルキリーが仲間になった！'},
@@ -206,13 +206,13 @@ addDg('castle1',{n:'魔王城 1F',w:36,h:30,sd:105,f:'f',wl:'K',nr:11,enc:{pool:
 addDg('castle2',{n:'魔王城 2F',w:38,h:32,sd:106,f:'f',wl:'K',nr:12,enc:{pool:['werewolf','assassin','necromancer','devil','vampire','gargoyle','dragoon'],lv:[50,58],r:3,t:'f',rate:.11,hm:1.25,am:1.3,grp:[3,3,4]},ch:[{fl:'c24',rw:{eq:'star_staff'}},{fl:'c25',rw:{eq:'dragon_armor'}},{fl:'c26',rw:{it:{elixir:3,megaether:5}}}],
 npc:rs=>{const r=rs[Math.floor(rs.length/2)];return[{x:r.cx+1,y:r.cy,c:K.samurai,t:'join',who:K.samurai,n:'サムライ',fl:'j_samu',text:['…むっ。何者だ。敵ではないようだな。','拙者はサムライ。魔王に捕らわれていた。助太刀いたそう。'],yes:'サムライが仲間になった！'}]}});
 addDg('castle3',{n:'魔王城 3F',w:36,h:30,sd:107,f:'f',wl:'K',nr:11,enc:{pool:['necromancer','devil','vampire','dragoon','assassin','werewolf','oni','tengu','cyclops'],lv:[56,64],r:3,t:'f',rate:.11,hm:1.25,am:1.3,grp:[3,3,4,4]},ch:[{fl:'c27',rw:{eq:'ring_a4'}},{fl:'c28',rw:{eq:'amulet4'}}],
-npc:rs=>{const r=rs[rs.length-1];return[{x:r.cx-2,y:r.cy,c:-1,t:'heal',n:'回復の泉'}]},boss:{fl:'bossv',c:K.vampire,lv:60,r:3,mul:4.6,am:2.2,ro:3,n:'ヴァンパイア',pre:['フフフ…。よくぞ、ここまで来たな。','魔王様の前に、このわたしが相手だ！'],post:['ヴァンパイアを倒した！','玉座の間へ続く扉が開いた…。']}});
+boss:{fl:'bossv',c:K.vampire,lv:60,r:3,mul:4.6,am:2.2,ro:3,n:'ヴァンパイア',pre:['フフフ…。よくぞ、ここまで来たな。','魔王様の前に、このわたしが相手だ！'],post:['ヴァンパイアを倒した！','玉座の間へ続く扉が開いた…。']}});
 MAPS.throne={n:'玉座の間',bgm:'dungeon',wx:-1,en:{x:6,y:13},ex:{x:6,y:1},g:mkMap(14,14,'#',[['rect',1,1,12,12,'f'],['rect',6,2,2,10,'a'],['pt',3,4,'P'],['pt',10,4,'P'],['pt',3,8,'P'],['pt',10,8,'P'],['pt',6,13,'S'],['pt',6,1,'S']])};NPC.throne=[];CHEST.throne=[];
 BOSS.throne={x:6,y:3,c:K.maou,fl:'boss5',lv:66,r:4,mul:3.7,am:2.2,ro:0,n:'魔王',pre:['よくぞ来た、勇者よ。','この世界は、わたしのものだ。…ここで、終わらせてやろう！'],post:['魔王を倒した！','城を覆っていた闇が晴れ、人々は解放された…。','ドット王国に、本当の平和が戻った。','（玉座の奥に、深淵へ続く階段が現れた。クリア後の世界が開放されました！）']};
 // --- postgame: abyss
 addDg('abyss1',{n:'深淵 上層',w:40,h:34,sd:108,f:'e',wl:'#',nr:14,enc:{pool:['oni','cyclops','dragoon','devil','dino','dragon','ogre','tengu'],lv:[70,85],r:4,t:'e',rate:.11,hm:1.25,am:1.3,grp:[3,3,4,4]},ch:[{fl:'c29',rw:{eq:'hero_sword'}},{fl:'c30',rw:{eq:'moon_staff'}},{fl:'c31',rw:{eq:'holy_armor'}}]});
 addDg('abyss2',{n:'深淵 下層',w:44,h:36,sd:109,f:'e',wl:'#',nr:16,enc:{pool:['dragon','devil','reaper','cyclops','dino','oni','vampire','golem'],lv:[85,100],r:4,t:'e',rate:.11,hm:1.25,am:1.3,grp:[3,4,4]},ch:[{fl:'c32',rw:{eq:'sacred_sword'}},{fl:'c33',rw:{eq:'arch_staff'}},{fl:'c34',rw:{eq:'ring_s4'}}],
-npc:rs=>{const r=rs[rs.length-1];return[{x:r.cx-2,y:r.cy,c:-1,t:'heal',n:'回復の泉'}]},boss:{fl:'boss6',c:K.reaper,lv:100,r:4,mul:9,am:1.6,ro:3,n:'死神',pre:['…よくぞ、ここまで辿り着いた。','我は、深淵の主。…生きて帰れると思うな。'],post:['死神を倒した…！','深淵の主は、静かに消えていった。','あなたは、ドット王国の真の英雄となった。','ご プレイ ありがとうございました！']}});
+boss:{fl:'boss6',c:K.reaper,lv:100,r:4,mul:9,am:1.6,ro:3,n:'死神',pre:['…よくぞ、ここまで辿り着いた。','我は、深淵の主。…生きて帰れると思うな。'],post:['死神を倒した…！','深淵の主は、静かに消えていった。','あなたは、ドット王国の真の英雄となった。','ご プレイ ありがとうございました！']}});
 // --- links
 MAPS.ruins.ex={x:6,y:1};
 link('ruins','snow1','boss2');link('snow1','ice1');link('ice1','ice2');link('ice2','under1','boss3');link('under1','under2');
@@ -306,25 +306,27 @@ function makeEnc(z){
 }
 function startEnc(z){runBattle(makeEnc(z),{})}
 const spdOf=b=>b.spd*(b.st.fz>0?.5:1)*(b.buff.sp>0?1.4:1)*(.9+Math.random()*.2);
-async function runBattle(en,opts){BT={bs:[...S.party.map(mkAl),...en],fx:[],pp:[],opts,t:0,run:0,round:0};S.bs=S.bs||{};for(const e of en){if(e.hid)continue;const b=S.bs[e.c]=S.bs[e.c]||{s:0,d:0};b.s++}mode='battle';enterBattle();$('#pad').style.display='none';$('#cmd').style.display='block';bgm();bstat();
+async function runBattle(en,opts){BT={bs:[...S.party.map(mkAl),...en],fx:[],pp:[],opts,t:0,run:0,round:0};S.bs=S.bs||{};for(const e of en){if(e.hid)continue;const b=S.bs[e.c]=S.bs[e.c]||{s:0,d:0};b.s++}mode='battle';enterBattle();Crown.start(BT);$('#pad').style.display='none';$('#cmd').style.display='block';bgm();bstat();
 await note(opts.boss?opts.boss.n+'が 立ちはだかった！':en.map(e=>e.name).join('、')+'が あらわれた！',900);let res=null;
 while(!res){
- BT.round++;
+ BT.round++;if(BT.rite)await Crown.round(BT);
  const ord=BT.bs.filter(b=>!b.dead).map(b=>[b,spdOf(b)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
  BT.order=ord.slice();controls();
- if(typeof planBoss==='function')planBoss()
+ if(!BT.rite&&typeof planBoss==='function')planBoss()
  for(const b of ord){
  if(!b.dead){if(res=chk())break;await turn(b);if(res=chk())break}
  BT.order.shift()
  }
- if(!res){if(typeof bossEnd==='function')await bossEnd();if(!chk())await endRound();res=chk()}
+ if(!res){if(BT.rite)await Crown.release(BT);else if(typeof bossEnd==='function')await bossEnd();if(!chk())await endRound();res=chk()}
+ if(res==='phase'){await Crown.ascend(BT);res=null}
+ if(BT.rite)Crown.cleanup(BT,!!res)
 }
 noteOff();return finish(res,opts)}
-function chk(){if(BT.run)return'run';if(!alive(0).length)return'lose';if(!alive(1).length)return'win';return null}
+function chk(){if(BT.run)return'run';if(!alive(0).length)return'lose';if(BT.rite?.b.dead)return BT.rite.b.form && BT.rite.b.form<3?'phase':'win';if(!alive(1).length)return'win';return null}
 function bstat(){battleStatus()}
 function bmn(h){const e=$('#bmn');if(e){e.innerHTML=h;if(h)$("#cmd").scrollTop=0}}
 const weakest=a=>a.reduce((m,x)=>x.hp<m.hp?x:m,a[0]);
-function smart(b){if(BT.plan?.goal>BT.plan?.count&&['ice','dusk'].includes(BT.plan.kind))return {k:'counter'};if(['drain','shell'].includes(BT.plan?.kind))return {k:'def'};if(BT.plan?.kind==='club'&&b.hp<b.mhp*.7)return {k:'def'};const foes=alive(1),fr=alive(0),sk=skillsOf(b).filter(s=>b.mp>=costOf(b,s)),low=fr.filter(x=>x.hp<x.mhp*.45).sort((a,c)=>a.hp/a.mhp-c.hp/c.mhp)[0];
+function smart(b){if(BT.rite){const cmd=Crown.auto(BT,b);if(cmd)return cmd}if(BT.plan?.goal>BT.plan?.count&&['ice','dusk'].includes(BT.plan.kind))return {k:'counter'};if(!BT.rite&&['drain','shell'].includes(BT.plan?.kind))return {k:'def'};if(!BT.rite&&BT.plan?.kind==='club'&&b.hp<b.mhp*.7)return {k:'def'};const foes=alive(1),fr=alive(0),sk=skillsOf(b).filter(s=>b.mp>=costOf(b,s)),low=fr.filter(x=>x.hp<x.mhp*.45).sort((a,c)=>a.hp/a.mhp-c.hp/c.mhp)[0];
 if(low){const h=sk.find(s=>s.k=='h'&&s.tg!='A');if(h)return{k:'skl',s:h,t:low};const it=['elixir','megapotion','hipotion','potion'].find(k=>S.inv[k]>0);if(!BT.opts.arena&&it&&low.hp<low.mhp*.3&&b.ro!=2)return{k:'itm',it,t:low}}
 const dd=BT.bs.find(x=>!x.side&&x.dead);if(dd){const rv=sk.find(s=>s.k=='rv');if(rv)return{k:'skl',s:rv,t:dd}}
 const pair=knownPairs().find(p=>!pairReason(p,b));if(pair)return {k:'pair',pair,t:weakest(foes)};const pool=sk.filter(s=>s.k=='p'||s.k=='m');if(pool.length&&Math.random()<.75){const s=pool.sort((a,c)=>c.mp-a.mp)[0];return{k:'skl',s,t:s.tg=='e'?weakest(foes):null}}
@@ -339,13 +341,13 @@ else if(i=='skl'){const sk=skillsOf(b);bmn('<b>スキル</b><br>'+sk.map((s,j)=>
 else if(i=='itm'){bmn('<b>アイテム</b><br>'+Object.keys(S.inv).filter(k=>S.inv[k]>0).map(k=>`<button class="btn" data-a="bi" data-i="${k}">${IT[k].n} x${S.inv[k]}</button>`).join('')+'<button class="btn g" data-a="bc" data-i="back">戻る</button>')}}
 
 function battleItem(k){const it=IT[k];tgtMenu(0,t=>finishCmd({k:'itm',it:k,t}))}
-function aiPick(b){if(b.c===K.ogre&&b.boss&&BT.opts.story)return {k:'atk',t:pick(alive(0))};const foes=alive(0),fr=alive(1),sk=skillsOf(b).filter(s=>s.k!='rv');if(sk.length&&Math.random()<(b.boss?.65:.4)){const s=pick(sk);if(s.k=='h'){const low=fr.filter(x=>x.hp<x.mhp*.6);return low.length?{k:'skl',s,t:low[0]}:{k:'atk',t:pick(foes)}}if(s.tg=='A'||s.tg=='s')return{k:'skl',s,t:null};return{k:'skl',s,t:pick(foes)}}return{k:'atk',t:pick(foes)}}
-async function turn(b){BT.cur=b;b.def2=0;bstat();if(b.boss&&BT.breaking){BT.cur=null;return}if(BT.plan?.boss===b){await note(b.name+' は大技の準備をしている！',360);BT.cur=null;return}if(b.st.st>0){await note(b.name+'は 動けない！',600);b.st.st--;return}
+function aiPick(b){if(BT.rite)return Crown.ai(BT,b);if(b.c===K.ogre&&b.boss&&BT.opts.story)return {k:'atk',t:pick(alive(0))};const foes=alive(0),fr=alive(1),sk=skillsOf(b).filter(s=>s.k!='rv');if(sk.length&&Math.random()<(b.boss?.65:.4)){const s=pick(sk);if(s.k=='h'){const low=fr.filter(x=>x.hp<x.mhp*.6);return low.length?{k:'skl',s,t:low[0]}:{k:'atk',t:pick(foes)}}if(s.tg=='A'||s.tg=='s')return{k:'skl',s,t:null};return{k:'skl',s,t:pick(foes)}}return{k:'atk',t:pick(foes)}}
+async function turn(b){BT.cur=b;b.def2=0;bstat();if(b.boss&&BT.breaking&&!BT.rite){BT.cur=null;return}if(BT.plan?.boss===b){await note(b.name+' は大技の準備をしている！',360);BT.cur=null;return}if(b.st.st>0){await note(b.name+'は 動けない！',600);b.st.st--;return}
 const c=b.side==0?await choose(b):aiPick(b);BT.cur=null;noteOff();bstat();await exec(b,c);noteOff();bstat()}
-async function exec(b,c){if(BT.opts&&BT.opts.arena&&(c.k=='run'||c.k=='itm'))c={k:'def'};if(c.k==='pair'){await playPair(b,c);return}if(c.k==='counter'){await takeCover(b);return}if(c.k=='atk')await doAtk(b,c.t&&!c.t.dead?c.t:pick(alive(1-b.side)));else if(c.k=='skl')await doSkill(b,c.s,c.t);else if(c.k=='itm')await doItem(b,c.it,c.t);
+async function exec(b,c){if(BT.opts&&BT.opts.arena&&(c.k=='run'||c.k=='itm'))c={k:'def'};if(c.k==='pair'){await playPair(b,c);return}if(c.k==='counter'){if(BT.rite)await Crown.counter(BT,b);else await takeCover(b);return}if(c.k=='atk')await doAtk(b,c.t&&!c.t.dead?c.t:pick(alive(1-b.side)));else if(c.k=='skl')await doSkill(b,c.s,c.t);else if(c.k=='itm')await doItem(b,c.it,c.t);
 else if(c.k=='def'){b.def2=1;await note(b.name+'は 身を守っている！',600)}else if(c.k=='run'){await note('にげだした…！',600);if(Math.random()<.6+b.spd*.01){BT.run=1}else await note('しかし まわりこまれた！',700)}}
-function calc(b,t,m,k){const pw=(k=='m'?b.mat:b.atk)*(b.buff.au>0?1.3:1)*m,df=t.def*(t.def2?2:1)*(t.buff.du>0?1.5:1)*(t.buff.dd>0?.7:1);let d=(pw-df*(k=='m'?.3:.5))*elMul(b.el,t.el)*(.9+Math.random()*.2);if(b.side==0)d*=1+sigEf(b.c,'dmg');if(t.side==0)d*=1-sigEf(t.c,'guard');if(!b.side&&t.boss&&BT.plan?.kind==='shell')d*=.27;if(!b.side&&t.boss&&BT.breaking)d*=1.55;const cr=Math.random()<.08+(b.side==0?sigEf(b.c,'crit'):0);if(cr)d*=1.5;return{d:Math.max(1,Math.round(d)),cr,em:elMul(b.el,t.el)}}
-function dmg(b,t,r){let d=r.d;if(t.st.shd>0){const a=Math.min(t.st.shd,d);t.st.shd-=a;d-=a;if(d<=0){pop(t,'ガード','#fff2a0');return 0}}t.hp=Math.max(0,t.hp-d);if(BT.plan?.kind==='fire'&&t===BT.plan.boss&&BT.plan.start-t.hp>=t.mhp*.08)BT.plan.hint='炎が弱まった！';pop(t,d+(r.cr?'!':'')+(r.em>1?'▲':r.em<1?'▼':''),r.em>1?'#ffb347':r.em<1?'#8fb4ff':'#fff');snd(160,.1);if(t.hp<=0){t.dead=1;t.an='ko';t.at=0}else{t.an='hurt';t.at=0}return d}
+function calc(b,t,m,k){const pw=(k=='m'?b.mat:b.atk)*(b.buff.au>0?1.3:1)*m,df=t.def*(t.def2?2:1)*(t.buff.du>0?1.5:1)*(t.buff.dd>0?.7:1);let d=(pw-df*(k=='m'?.3:.5))*elMul(b.el,t.el)*(.9+Math.random()*.2);if(b.side==0)d*=1+sigEf(b.c,'dmg');if(t.side==0)d*=1-sigEf(t.c,'guard');if(!BT.rite&&!b.side&&t.boss&&BT.plan?.kind==='shell')d*=.27;if(!b.side&&t.boss&&BT.breaking)d*=1.55;const cr=Math.random()<.08+(b.side==0?sigEf(b.c,'crit'):0);if(cr)d*=1.5;return{d:Math.max(1,Math.round(d)),cr,em:elMul(b.el,t.el)}}
+function dmg(b,t,r){let d=BT.rite?Crown.damage(BT,b,t,r.d):r.d;if(t.st.shd>0){const a=Math.min(t.st.shd,d);t.st.shd-=a;d-=a;if(d<=0){pop(t,'ガード','#fff2a0');return 0}}t.hp=Math.max(0,t.hp-d);if(!BT.rite&&BT.plan?.kind==='fire'&&t===BT.plan.boss&&BT.plan.start-t.hp>=t.mhp*.08)BT.plan.hint='炎が弱まった！';pop(t,d+(r.cr?'!':'')+(r.em>1?'▲':r.em<1?'▼':''),r.em>1?'#ffb347':r.em<1?'#8fb4ff':'#fff');snd(160,.1);if(t.hp<=0){t.dead=1;t.an='ko';t.at=0}else{t.an='hurt';t.at=0}return d}
 const pop=(t,s,c)=>BT.pp.push({b:t,s:''+s,c,t:0});
 const fxOn=(row,t)=>BT.fx.push({row,b:t,t:0});
 async function doAtk(b,t){if(!t)return;await note(b.name+'の こうげき！',450);b.an='atk';b.at=0;b.tg=t;await wait(260);const r=calc(b,t,1,'p');dmg(b,t,r);fxOn(b.ro<2?0:11,t);BT.shake=.09;await wait(300);b.an='idle';bstat()}
@@ -361,9 +363,9 @@ function elFx(b,hits,dealt,fr){const e=b.el;if(e=='fire'||e=='ice'||e=='thunder'
 else if(e=='heal'){for(const x of fr){x.st.rg=3;pop(x,'再生','#4cd964')}}else if(e=='dark'){if(dealt>0){const h=Math.round(dealt*.4);b.hp=Math.min(b.mhp,b.hp+h);pop(b,'+'+h,'#a05ae0')}}else if(e=='holy'){for(const x of fr){x.st.shd=Math.round(b.mat*1.2+4);pop(x,'バリア','#fff2a0')}}}
 async function doItem(b,k,t){const it=IT[k];if(!(S.inv[k]>0)){await note('もう持っていない！',500);return}S.inv[k]--;await note(b.name+'は '+it.n+'を使った！',500);t=t||b;
 if(it.hp&&!t.dead){t.hp=Math.min(t.mhp,t.hp+it.hp);pop(t,'+'+it.hp,'#4f4');fxOn(6,t)}else if(it.mp&&!t.dead){t.mp=Math.min(t.mmp,t.mp+it.mp);pop(t,'MP+'+it.mp,'#6cf')}else if(it.rv&&t.dead){t.dead=0;t.hp=Math.round(t.mhp*it.rv);t.an='idle';pop(t,'復活！','#4f4');fxOn(6,t)}else await note('しかし 効果がなかった…',500);await wait(300);bstat()}
-async function endRound(){for(const b of BT.bs){if(b.dead)continue;if(b.st.bn>0){const d=Math.max(2,Math.round(b.mhp*.08));b.hp=Math.max(0,b.hp-d);pop(b,d,'#e8502a');b.st.bn--;if(b.hp<=0){b.dead=1;b.an='ko';b.at=0}}
+async function endRound(){for(const b of BT.bs){if(b.dead)continue;if(b.st.bn>0){const d=Math.max(2,Math.round(b.mhp*(BT.rite&&b.boss?.016:.08)));b.hp=Math.max(0,b.hp-d);pop(b,d,'#e8502a');b.st.bn--;if(b.hp<=0){b.dead=1;b.an='ko';b.at=0}}
 if(b.st.rg>0){const h=Math.max(2,Math.round(b.mhp*.1));b.hp=Math.min(b.mhp,b.hp+h);pop(b,'+'+h,'#4f4');b.st.rg--}if(b.side==0){const rf=sigEf(b.c,'regen');if(rf>0){const h2=Math.max(2,Math.round(b.mhp*rf));b.hp=Math.min(b.mhp,b.hp+h2);pop(b,'+'+h2,'#4f4')}}if(b.st.fz>0)b.st.fz--;for(const k of['au','du','dd','sp'])if(b.buff[k]>0)b.buff[k]--;b.def2=0}
-const boss=BT.bs.find(b=>b.boss);if(boss&&!boss.dead&&!boss.enr&&boss.hp<boss.mhp/2){boss.enr=1;boss.atk=Math.round(boss.atk*1.3);BT.flash=1;snd(120,.4,'sawtooth');await note(boss.name+'は 怒りに燃えている！',900)}
+const boss=BT.bs.find(b=>b.boss);if(!BT.rite&&boss&&!boss.dead&&!boss.enr&&boss.hp<boss.mhp/2){boss.enr=1;boss.atk=Math.round(boss.atk*1.3);BT.flash=1;snd(120,.4,'sawtooth');await note(boss.name+'は 怒りに燃えている！',900)}
 bstat();await wait(300)}
 async function finish(res,opts){if(S.fb&&res=='win'){S.fb.n--;if(S.fb.n<=0)S.fb=null}for(const b of BT.bs)if(!b.side){const d=D(b.c);d.hp=b.dead?0:b.hp;d.mp=b.mp}const en=BT.bs.filter(b=>b.side==1);BT.done=1;if(res=='win')for(const e of en){if(e.hid)continue;const b=S.bs[e.c]=S.bs[e.c]||{s:0,d:0};b.d++}
 if(res=='win'){jin([72,76,79,84,88]);const learned=addTeam();let exp=0,gold=0;for(const e of en){exp+=Math.round((6+e.lv*4)*1.8*((MAP=='abyss1'||MAP=='abyss2')?3:1)*(e.boss?4:1)*(e.sh?3:1));gold+=Math.round((4+e.lv*3)*(e.boss?4:1)*(e.sh?3:1))}S.gold+=gold;if(!opts.boss)await questHooks(en);await note('勝利！ '+exp+'の経験値と'+gold+'Gを手に入れた！',1200);for(const n of learned)await note('連携技『'+n+'』を覚えた！',1100)
@@ -377,13 +379,15 @@ async function addExp(c,x,q){const d=D(c);if(d.lv>=LVMAX)return;d.exp+=x;while(d
 function sprc(g,c,r,sh,col,x,y,fl,k,sc){const im=k?(sh?IM.ks:IM.k[r]):(sh?IM.s:IM.m[r]);g.save();if(sc&&sc!=1){g.translate(x,y);g.scale(sc,sc);x=0;y=0}if(fl){g.translate(x+24,y);g.scale(-1,1);g.drawImage(im,col*24,c*20,24,20,0,0,24,20)}else g.drawImage(im,col*24,c*20,24,20,x,y,24,20);g.restore()}
 const WCOL={d:[1,0,2,0],u:[7,6,8,6],r:[4,3,5,3],l:[4,3,5,3]},ICOL={d:0,u:6,r:3,l:3};
 function drawField(g,ts){const m=MAPS[MAP],gw=m.g[0].length*16,gh=m.g.length*16;let cx=gw<=192?(gw-192)/2:cl(P.fx*16+8-96,0,gw-192),cy=gh<=224?(gh-224)/2:cl(P.fy*16+8-112,0,gh-224);cx=Math.round(cx);cy=Math.round(cy);
-g.fillStyle='#000';g.fillRect(0,0,192,224);const wt=Math.floor(ts/500)%2;
+const modern=KingdomArt.ready();if(modern)KingdomArt.draw(g,cx,cy,ts);else{g.fillStyle='#000';g.fillRect(0,0,192,224);const wt=Math.floor(ts/500)%2;
 for(let y=Math.max(0,Math.floor(cy/16));y<=Math.min(m.g.length-1,Math.floor((cy+224)/16));y++)for(let x=Math.max(0,Math.floor(cx/16));x<=Math.min(m.g[0].length-1,Math.floor((cx+192)/16));x++){let n=TCH[m.g[y][x]][0];if(n=='water'&&wt)n='water2';const id=TL[n];g.drawImage(IM.t,(id%8)*16,((id/8)|0)*16,16,16,x*16-cx,y*16-cy,16,16)}
-townLayer(g,cx,cy,ts);const L=[];for(const e of ents(MAP)){if(e.t==='bread'){if(!childRun)L.push({y:e.y*16,f:()=>breadSprite(g,88-cx,160-cy,ts)});continue;}if(e.t=='gather'){const id=TL[{herb:'flower_yellow',ore:'crystal',crystal:'crystal'}[e.kind]];g.drawImage(IM.t,(id%8)*16,((id/8)|0)*16,16,16,e.x*16-cx,e.y*16-cy,16,16);if(Math.floor(ts/300+e.x)%3==0){g.fillStyle='#fff';g.fillRect(e.x*16-cx+3+Math.floor(ts/200)%9,e.y*16-cy+2,2,2)}continue}if(e.t=='save'){const id=TL.sign;g.drawImage(IM.t,(id%8)*16,((id/8)|0)*16,16,16,e.x*16-cx,e.y*16-cy,16,16);continue}if(e.t=='heal'){const id=TL.well;g.drawImage(IM.t,(id%8)*16,((id/8)|0)*16,16,16,e.x*16-cx,e.y*16-cy,16,16);continue}if(e.t=='chest'){const id=TL.chest;g.globalAlpha=S.fl[e.fl]?.45:1;g.drawImage(IM.t,(id%8)*16,((id/8)|0)*16,16,16,e.x*16-cx,e.y*16-cy,16,16);g.globalAlpha=1;continue}if(e.t=='rock'){const id=TL.rock;g.drawImage(IM.t,(id%8)*16,((id/8)|0)*16,16,16,e.x*16-cx,e.y*16-cy,16,16);continue}if(e.t=='stone'||e.t=='lever'||e.t=='brazier'||e.t=='rush'||e.t=='istone'||e.t=='sign'||e.t=='rockreset'){const id=TL.pillar;g.drawImage(IM.t,(id%8)*16,((id/8)|0)*16,16,16,e.x*16-cx,e.y*16-cy,16,16);continue}if(e.c<0){const id=TL.sign;g.drawImage(IM.t,(id%8)*16,((id/8)|0)*16,16,16,e.x*16-cx,e.y*16-cy,16,16);continue}
+}
+if(modern){g.save();g.translate(-cx,-cy);regionField(g,ts);g.restore()}else townLayer(g,cx,cy,ts);
+const L=[];for(const e of ents(MAP)){if(modern&&KingdomArt.object(g,e,cx,cy,ts))continue;if(e.t==='bread'){if(!childRun)L.push({y:e.y*16,f:()=>breadSprite(g,88-cx,160-cy,ts)});continue;}if(e.t=='gather'){const id=TL[{herb:'flower_yellow',ore:'crystal',crystal:'crystal'}[e.kind]];g.drawImage(IM.t,(id%8)*16,((id/8)|0)*16,16,16,e.x*16-cx,e.y*16-cy,16,16);if(Math.floor(ts/300+e.x)%3==0){g.fillStyle='#fff';g.fillRect(e.x*16-cx+3+Math.floor(ts/200)%9,e.y*16-cy+2,2,2)}continue}if(e.t=='save'){const id=TL.sign;g.drawImage(IM.t,(id%8)*16,((id/8)|0)*16,16,16,e.x*16-cx,e.y*16-cy,16,16);continue}if(e.t=='heal'){const id=TL.well;g.drawImage(IM.t,(id%8)*16,((id/8)|0)*16,16,16,e.x*16-cx,e.y*16-cy,16,16);continue}if(e.t=='chest'){const id=TL.chest;g.globalAlpha=S.fl[e.fl]?.45:1;g.drawImage(IM.t,(id%8)*16,((id/8)|0)*16,16,16,e.x*16-cx,e.y*16-cy,16,16);g.globalAlpha=1;continue}if(e.t=='rock'){const id=TL.rock;g.drawImage(IM.t,(id%8)*16,((id/8)|0)*16,16,16,e.x*16-cx,e.y*16-cy,16,16);continue}if(e.t=='stone'||e.t=='lever'||e.t=='brazier'||e.t=='rush'||e.t=='istone'||e.t=='sign'||e.t=='rockreset'){const id=TL.pillar;g.drawImage(IM.t,(id%8)*16,((id/8)|0)*16,16,16,e.x*16-cx,e.y*16-cy,16,16);continue}if(e.c<0){const id=TL.sign;g.drawImage(IM.t,(id%8)*16,((id/8)|0)*16,16,16,e.x*16-cx,e.y*16-cy,16,16);continue}
 L.push({y:e.y*16,f:()=>FieldArt.resident(g,e,cx,cy,ts)})}
 FieldArt.party(g,L,cx,cy,ts);
 L.sort((a,b)=>a.y-b.y);L.forEach(o=>o.f());
-const wx=m.wx;if(wx>=0){const f=Math.floor(ts/83)%16;for(let y=0;y<7;y++)for(let x=0;x<6;x++)g.drawImage(IM.w,f*32,wx*32,32,32,x*32,y*32,32,32)}document.body.classList.toggle("greeting",!!childRun);if(childRun)drawChild(g,cx,cy,ts);fieldGuide(g,cx,cy,ts);drawScene(g,ts)}
+KingdomArt.weather(g,ts);document.body.classList.toggle("greeting",!!childRun);if(childRun)drawChild(g,cx,cy,ts);fieldGuide(g,cx,cy,ts);drawScene(g,ts)}
 
 
 
@@ -486,12 +490,12 @@ rep('snowvil','村娘',{t:'quest',kind:'kill',c:K.wolf,n0:5,fl:'q_snow',start:['
 rep('camp','見張り',{t:'quest',kind:'kill',c:K.devil,n0:5,fl:'q_camp',start:['魔王城のデビルどもが、夜な夜な野営地をうかがっている。','デビルを5体倒してくれれば、超やくそうを2個やろう。'],prog:['デビル退治、頼んだぞ。'],done:['助かった！ 約束の超やくそうだ。'],after:['夜も安心して見張れるよ。ありがとう。'],rw:{it:{megapotion:2}}});
 NPC.ruins=[{x:3,y:5,c:-1,t:'lever',fl:'lv_a',pair:'lv_b',open:'ruin_open',n:'古代のレバー'},{x:10,y:9,c:-1,t:'lever',fl:'lv_b',pair:'lv_a',open:'ruin_open',n:'古代のレバー'}];
 CHEST.ruins.push({x:11,y:2,fl:'c_ruin',eq:'mithril_sword',need:'ruin_open'});
-NPC.throne=[{x:6,y:11,c:-1,t:'heal',n:'回復の泉'},{x:3,y:5,c:-1,t:'brazier',fl:'brz1',n:'燭台'},{x:10,y:5,c:-1,t:'brazier',fl:'brz2',n:'燭台'},{x:3,y:9,c:-1,t:'brazier',fl:'brz3',n:'燭台'},{x:10,y:9,c:-1,t:'brazier',fl:'brz4',n:'燭台'},{x:3,y:12,c:-1,t:'rush',n:'試練の石碑',show:'boss5'},{x:7,y:3,c:-1,t:'lore',n:'魔王の手記',show:'boss5'}];
+NPC.throne=[{x:3,y:5,c:-1,t:'brazier',fl:'brz1',n:'燭台'},{x:10,y:5,c:-1,t:'brazier',fl:'brz2',n:'燭台'},{x:3,y:9,c:-1,t:'brazier',fl:'brz3',n:'燭台'},{x:10,y:9,c:-1,t:'brazier',fl:'brz4',n:'燭台'},{x:3,y:12,c:-1,t:'rush',n:'試練の石碑',show:'boss5'},{x:7,y:3,c:-1,t:'lore',n:'魔王の手記',show:'boss5'}];
 BOSS.throne.need='maou_open';
 CHEST.shrine.push({x:13,y:2,fl:'c_basket',it:{hipotion:2}});
 if(location.hostname.endsWith('.github.io'))fetch('./',{cache:'no-store'}).then(r=>r.text()).then(h=>{
  const tag=h.match(/name="kingdom-build" content="Ver ([0-9.]+)"/)?.[1]
- if(tag&&tag.localeCompare('3.3.0',undefined,{numeric:true})>0&&mode==='title'&&$('#ov').style.display!=='flex'&&sessionStorage.getItem('dk_upd')!==tag){
+ if(tag&&tag.localeCompare('3.4.0',undefined,{numeric:true})>0&&mode==='title'&&$('#ov').style.display!=='flex'&&sessionStorage.getItem('dk_upd')!==tag){
  sessionStorage.setItem('dk_upd',tag);location.replace('./?v='+tag)}
 }).catch(()=>{})
 })();
@@ -521,7 +525,7 @@ rep('snowvil','村娘',{t:'quest',kind:'mat',mat:'fang',n0:3,fl:'q_snow',start:[
 rep('camp','見張り',{t:'defense',fl:'q_camp',start:['魔王城のデビルどもが、今夜にも野営地を襲ってきそうだ。','一緒に守ってくれれば、超やくそう2個と1000Gをやろう。回復なしの3連戦だ、覚悟はいいか？'],done:['助かった！ 約束の報酬だ。','今夜は安心して眠れるよ。'],after:['夜も安心して見張れるよ。ありがとう。'],rw:{it:{megapotion:2},g:1000},waves:[{msg:'第1波：デビル2体が襲ってきた！',en:[[K.devil,48],[K.devil,48]]},{msg:'第2波：デビルとガーゴイルだ！',en:[[K.devil,50],[K.gargoyle,50]]},{msg:'最終波：デビル3体！ 守りきれ！',en:[[K.devil,52],[K.devil,52],[K.devil,52]]}]});
 const cand=[[17,17],[2,17],[18,3]].find(p=>MAPS.field1.g[p[1]][p[0]]=='.');
 if(cand)CHEST.field1.push({x:cand[0],y:cand[1],fl:'c_sara',sp:'item_sara',spn:'かっぱの皿',need:'q_kappa'});
-NPC.ruins=[{x:4,y:3,c:-1,t:'heal',n:'回復の泉'},{x:5,y:14,c:-1,t:'sign',n:'立て札',text:['立て札：「封印の床の言い伝え」','西の間、東の間、中央の順に、光る床を踏むべし。']}];
+NPC.ruins=[{x:5,y:14,c:-1,t:'sign',n:'立て札',text:['立て札：「封印の床の言い伝え」','西の間、東の間、中央の順に、光る床を踏むべし。']}];
 MAPS.ruins.g[5][3]='a';MAPS.ruins.g[9][10]='a';MAPS.ruins.g[14][6]='a';
 MAPS.maze={n:'ワープの洞窟',bgm:'dungeon',wx:-1,g:mkMap(14,12,'#',[['rect',1,8,4,3,'f'],['rect',1,1,5,5,'f'],['rect',7,5,6,5,'f'],['rect',10,1,3,3,'f'],['pt',2,11,'S'],['pt',5,1,'S'],['pt',1,5,'S'],['pt',12,9,'S'],['pt',7,5,'S'],['pt',10,3,'S']])};
 NPC.maze=[];CHEST.maze=[{x:12,y:1,fl:'c_maze',g:800,it:{hipotion:3,seed_spd:1}}];
@@ -622,7 +626,7 @@ for(const m in NPC)for(const e of NPC[m])if(e.t=='quest'&&QSPR[e.fl]!=null)e.c=Q
 // ================= title / boot
 function bgm(){if(!UNL||!S)return;let k=null;if(!S.mute&&vb()>0){if(mode=='title')k='town';else if(mode=='battle')k=BT&&BT.opts.boss?'boss':'battle';else k=MAPS[MAP].bgm}const sh=0,key=k?k+sh:'';if(key===bk)return;if(!k)bgmStop();else bgmPlay(k,sh)}
 TRK.field={bpm:100,root:62,sc:'maj',ch:[[0,0],[-5,0],[-3,1],[-7,0]],rest:.3,arp:0,lead:'triangle',lv:.2,dr:1,bb:2,seed:41};TRK.dungeon={bpm:78,root:50,sc:'phr',ch:[[0,1],[-4,0],[-2,0],[-5,0]],rest:.45,arp:0,lead:'triangle',lv:.22,dr:0,bb:2,seed:27};
-function titleM(){const has=[0,1,2,3,4].some(i=>rd(i));$('#tm').innerHTML=`<div class="tsub">〜 封印の鍵と魔王城 〜</div><canvas id="tcv" width="320" height="72"></canvas><button class="btn tbtn" data-a="tnew">はじめから</button><button class="btn g tbtn" data-a="tcont" ${has?'':'disabled'}>つづきから</button><div class="tcard">魔王がよみがえり、王国は結界に閉ざされた。各地のボスが持つ「封印の鍵」を集め、仲間とともに魔王城へ向かおう！</div><div class="tcard"><b>あそびかた</b><br>・十字キー／画面タップで移動<br>・A：話す・調べる　B：もどる<br>・MENU：パーティ・アイテム・クエストなど<br>・全5地域＋クリア後の世界「深淵」<br>・仲間13人＋モンスター、クエスト13件</div><small class="tver">Ver 3.3.0　王国に灯る光</small>`;
+function titleM(){const has=[0,1,2,3,4].some(i=>rd(i));$('#tm').innerHTML=`<div class="tsub">〜 封印の鍵と魔王城 〜</div><canvas id="tcv" width="320" height="72"></canvas><button class="btn tbtn" data-a="tnew">はじめから</button><button class="btn g tbtn" data-a="tcont" ${has?'':'disabled'}>つづきから</button><div class="tcard">魔王がよみがえり、王国は結界に閉ざされた。各地のボスが持つ「封印の鍵」を集め、仲間とともに魔王城へ向かおう！</div><div class="tcard"><b>あそびかた</b><br>・十字キー／画面タップで移動<br>・A：話す・調べる　B：もどる<br>・MENU：パーティ・アイテム・クエストなど<br>・全5地域＋クリア後の世界「深淵」<br>・仲間13人＋モンスター、クエスト13件</div><small class="tver">Ver 3.4.0　王国に灯る光</small>`;
 skyline()}
 
 async function startGame(isNew){clearInterval(window.__tt);cl2();$('#ttl').style.display='none';mode='field';$('#pad').style.display='flex';bgm();applyBig();if(!isNew&&MAP==='village'&&S.fl.boss1&&!S.fl.breadseen)await homecoming();if(isNew){await say(['ここは ドット王国。','ある日、魔王がよみがえり、人々は各地の洞くつや遺跡に閉じ込められてしまった。','魔王城は結界に守られている。結界を解くには、各地のボスが持つ「封印の鍵」を集めなければならない。','勇者は王様に召集され、冒険に旅立つ…。','村の北の道から、ドット王城へ行こう。王様と王宮僧侶（そうりょ）が待っているよ。\n（A・タップで文字を送る／十字キーで移動／MENUで各種メニュー）'])}}
@@ -771,13 +775,15 @@ const BANTER=[
 async function banter(){if(MAP==='village'&&S.fl.boss1&&!S.fl.breadseen)await homecoming();const b=BANTER.find(x=>x.m==MAP&&!S.fl[x.id]&&(!x.need||S.fl[x.need])&&x.cs.every(c=>S.party.includes(c)));if(!b)return;S.fl[b.id]=1;await wait(400);for(const[c,tt]of b.l)await say(tt,CH[c].n);save()}
 
 </script>
-<script src="field-art.js?v=330"></script>
+<script src="field-art.js?v=340"></script>
 <script src="journey.js?v=30"></script>
-<script src="actors.js?v=330"></script>
-<script src="battle.js?v=330"></script>
+<script src="actors.js?v=340"></script>
+<script src="battle.js?v=340"></script>
 <script src="landscape.js?v=30"></script>
-<script src="restoration.js?v=330"></script>
+<script src="restoration.js?v=340"></script>
 <script src="partners.js?v=30"></script>
+<script src="kingdom-art.js?v=340"></script>
+<script src="crown.js?v=340"></script>
 <script>
 (async()=>{IM.m=await Promise.all(SRC.m.map(ld));IM.k=await Promise.all(SRC.k.map(ld));for(const k of['s','ks','f','w','t'])IM[k]=await ld(SRC[k]);S={mute:0,ch:{}};setMap('village',9,12,'u');S=null;titleM();requestAnimationFrame(loop)})();
 </script></body></html>

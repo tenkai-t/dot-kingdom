@@ -53,7 +53,7 @@ const FieldArt = ((player) => {
   function art(arr, x, y) {
     for (let j = 0; j < arr.length; j++) {
       const row = arr[j];
-      for (let i = 0; i < row.length;) {
+      for (let i = 0; i < row.length; ) {
         let e = i + 1;
         while (row[e] === row[i]) e++;
         if (row[i] !== ".") rect(row[i], x + i, y + j, e - i);
@@ -1937,36 +1937,206 @@ const FieldArt = ((player) => {
       }
     }
   }
+
+  function royalWings(form, b, wave) {
+    for (const j of both)
+      mirror(j, () => {
+        if (form === 1) {
+          const points = [
+            [4, b],
+            [11, b - 5],
+            [15, b + 4],
+            [17 + round(2 * sin(t * 6)), b + 17],
+            [9, b + 15],
+            [4, b + 11],
+            [4, b],
+          ];
+          P("v", points);
+          path("k", points, 2);
+          path("j", points.slice(1, 4));
+          L("q", 11, b + 3, 15, b + 14);
+          L("r", 6, b + 1, 10, b + 14);
+        } else if (form === 2) {
+          let v = round(3 * sin(t * 5) + act * 3),
+            el = [17, b - 11 - v],
+            end = [30, b - 20 - v],
+            pts = [
+              [5, b],
+              el,
+              end,
+              [28, b - 9 - v],
+              [30, b + 3 - v],
+              [23, b - v],
+              [21, b + 6 - v],
+              [16, b + 4 - v],
+              [12, b + 10 - v],
+              [5, b],
+            ];
+          P("#631455", pts);
+          path("k", pts, 2);
+          P("#bd2059", [el, [27, b - 16 - v], [23, b - v]]);
+          P("Q", [el, [21, b + 5 - v], [15, b + 3 - v]]);
+          for (let i of [3, 4, 5, 6, 7]) L("D", ...el, ...pts[i]);
+          path("V", pts.slice(0, 3), 2);
+          path("Z", pts.slice(0, 3));
+          spike(...el, 1, 4, "g", "y");
+          L("P", 21, b - 10 - v, 27, b - 15 - v);
+          gem(16, b - 9 - v, "q");
+        } else {
+          for (let l = 2; l >= 0; l--) {
+            let a = round(4 * sin(t * 4 - l * 0.6) + act * 2),
+              h = b - 25 + 14 * l - a,
+              u = 28 - l * 2;
+            let pts = [
+              [4, b + 1],
+              [15, b - 9 + 6 * l - a],
+              [u, h],
+              [u - 1, h + 7],
+              [u - 6, h + 13],
+              [17, b + 3 + 4 * l],
+              [5, b + 9],
+              [4, b + 1],
+            ];
+            P(l === 1 ? "#b72236" : "#6d1437", pts);
+            path("k", pts, 2);
+            for (let j = 0; j < 4; j++) {
+              let x = u - 3 * j,
+                y = h + 5 + j;
+              P(j % 2 ? "#ffc463" : "#f75331", [
+                [10, b + 6],
+                [x - 2, y - 6],
+                [x, y],
+                [x - 1, y + 4],
+              ]);
+              L("y", x - 2, y - 4, x, y);
+            }
+            path("Y", pts.slice(0, 3), 2);
+            path("z", pts.slice(0, 3));
+            for (let j = 0; j < 4; j++) {
+              let a = (t * 1.4 + j * 0.291) % 1;
+              R(j % 2 ? "y" : "h", 19 + j * 3, h + 6 - a * 12, 1, 2);
+            }
+          }
+        }
+      });
+  }
+  function royalArmor(form, b, z) {
+    if (form === 1) {
+      let a =
+        -1.24 + 2.05 * pulse(ph, 0.26, 0.8) - 0.41 * pulse(ph, 0.05, 0.36);
+      let x = 12,
+        y = b + 3,
+        h = x + round(cos(a) * 21),
+        v = y + round(sin(a) * 21);
+      L("k", x, y, h, v, 5);
+      L("L", x, y, h, v, 3);
+      L("w", x - 1, y - 2, h, v - 1);
+      L("C", x + 1, y, h, v);
+      for (const j of both)
+        L("g", x, y, x + round(-sin(a) * 5 * j), y + round(cos(a) * 5 * j), 2);
+      gem(x, y, "r");
+    }
+    if (form >= 2) {
+      const fire = form === 3;
+      for (const j of both) {
+        const x = j * 9;
+        path(
+          "k",
+          [
+            [x, b - 2],
+            [j * 14, b - 6],
+            [j * 13, b + 4],
+            [j * 6, b + 3],
+            [x, b - 2],
+          ],
+          3,
+        );
+        path(
+          fire ? "Y" : "Z",
+          [
+            [x, b - 2],
+            [j * 14, b - 6],
+            [j * 13, b + 1],
+            [j * 6, b + 3],
+          ],
+          2,
+        );
+        L("g", j * 3, b + 7, j * 8, b + 4, 2);
+        if (fire) {
+          path(
+            "j",
+            [
+              [j * 6, z],
+              [j * 12, z - 6],
+              [j * 13, z - 14],
+            ],
+            3,
+          );
+          path("y", [
+            [j * 6, z],
+            [j * 12, z - 6],
+            [j * 13, z - 14],
+          ]);
+          L("z", j * 5, b + 1, j * 8, b + 12);
+          star(j * 16, z - 9 + sin(t * 7) * 2, 1, "u");
+        }
+      }
+      let y = z - 9 - round(1.5 * sin(t * 4));
+      for (let j = -1; j <= 1; j++)
+        spike(
+          j * 4,
+          y + 1,
+          1,
+          fire ? 6 - abs(j) * 2 : 4 - abs(j) * 2,
+          "g",
+          "z",
+        );
+      R("j", -6, y + 1, 13, 3);
+      R("y", -6, y + 1, 12);
+      gem(0, y + 1, fire ? "r" : "q");
+      diamond("g", F, b + 3, 4, 5);
+      diamond(fire ? "r" : "D", F, b + 3, 3, 4);
+      star(F, b + 3, 2, fire ? "z" : "P");
+      if (fire)
+        for (let j of both) {
+          L("Y", j * 2 + F, z + 1, j * 5 + F, z, 2);
+          R("w", j * 4 + F, z, 2);
+        }
+    }
+  }
+
   function maou() {
     const b = Y - 18 - round(3 * act),
       z = b - 7,
       wave = round(4 * sin(beat * 2) + act * 4);
-    for (let j of side ? [-1] : both)
-      mirror(j, () => {
-        const a = [5, b],
-          el = [14, b - 8 - wave],
-          tip = [24, b - 10 - wave],
-          end = [24, b + 7 - wave],
-          m = [17, b + 2 - wave];
-        let pts = [
-          a,
-          el,
-          tip,
-          end,
-          m,
-          [15, b + 8 - wave],
-          [12, b + 4 - wave],
-          [9, b + 10],
-          a,
-        ];
-        P("D", pts);
-        path("k", pts, 2);
-        P("v", [el, [22, tip[1] + 2], m]);
-        L("q", ...el, ...m);
-        path("V", [a, el, tip]);
-        spike(14, el[1], 2, 3, "Z", "w");
-        R("P", 18, tip[1] + 2, 3);
-      });
+    if (duel?.form) royalWings(duel.form, b, wave);
+    else
+      for (let j of side ? [-1] : both)
+        mirror(j, () => {
+          const a = [5, b],
+            el = [14, b - 8 - wave],
+            tip = [24, b - 10 - wave],
+            end = [24, b + 7 - wave],
+            m = [17, b + 2 - wave];
+          let pts = [
+            a,
+            el,
+            tip,
+            end,
+            m,
+            [15, b + 8 - wave],
+            [12, b + 4 - wave],
+            [9, b + 10],
+            a,
+          ];
+          P("D", pts);
+          path("k", pts, 2);
+          P("v", [el, [22, tip[1] + 2], m]);
+          L("q", ...el, ...m);
+          path("V", [a, el, tip]);
+          spike(14, el[1], 2, 3, "Z", "w");
+          R("P", 18, tip[1] + 2, 3);
+        });
     for (let j of both) {
       let x = side ? round(v * j * 5) : j * 5;
       box(x - 2, -6 - round(max(0, j * v) * 3), 5, 5, "I", "V");
@@ -2032,6 +2202,7 @@ const FieldArt = ((player) => {
       gem(F, z - 4, "q");
       pin(F, b + 1, "q");
     }
+    if (duel?.form) royalArmor(duel.form, b, z);
     if (act > 0.1) {
       sparkRing(0, -3, 18 * act, "Z");
       for (let j of both) {

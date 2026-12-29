@@ -122,6 +122,7 @@ function planBoss() {
   bstat();
 }
 function bossLayer(g, B, ts) {
+  if (B.rite) return Crown.layer(g, B, ts);
   if (!B.plan) return;
   const p = B.plan,
     b = p.boss;
@@ -387,6 +388,7 @@ function configurePlan(p) {
   p.goal = p.kind === "ice" && alive(0).length >= 3 ? 2 : 1;
 }
 function bossButton() {
+  if (BT.rite) return Crown.buttonFor(BT);
   const p = BT.plan;
   if (!p || !["ice", "dusk"].includes(p.kind) || p.count >= p.goal) return "";
   return button(
@@ -695,7 +697,7 @@ function regionField(g, t) {
         shine(g, x * 16 + 6, y * 16 + 7, "#ffcf7388");
       }
       if (id === "#" && MAP.startsWith("ice")) {
-        box(g, "#75daff88", x * 16, y * 16, 16, 16);
+        if (!KingdomArt.ready()) box(g, "#75daff88", x * 16, y * 16, 16, 16);
         shine(
           g,
           x * 16 + 7,

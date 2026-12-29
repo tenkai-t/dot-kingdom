@@ -49,7 +49,7 @@ function battleStatus() {
   $("#identities").innerHTML = alive(1)
     .map((b) => {
       const hint = b.hid ? "" : EL[b.el] + " ";
-      const x = cl(b.x, 30, 154);
+      const x = cl(b.x, 30, b.boss ? 147 : 154);
       return `<span class="enemyName" style="left:${(100 * x) / 192}%;top:${((b.y + 8.5) * 100) / 224}%">${hint}${b.name}${!b.hid && b.boss ? "　HP " + b.hp : ""}</span>`;
     })
     .join("");
@@ -60,11 +60,13 @@ function battleStatus() {
         `<div class="ally ${b === B.cur ? "active" : ""} ${b.dead ? "fallen" : ""}"><strong>${b.name}</strong> ${b.dead ? "戦闘不能" : `HP ${b.hp}　<span>MP ${b.mp}</span>`}<i style="width:${(100 * b.hp) / b.mhp}%"></i></div>`,
     )
     .join("");
-  const preview = B.plan
-    ? B.plan.hint
-    : B.breaking
-      ? "反撃の隙！ 今はダメージが増える！"
-      : "";
+  const preview = B.rite
+    ? Crown.hint(B)
+    : B.plan
+      ? B.plan.hint
+      : B.breaking
+        ? "反撃の隙！ 今はダメージが増える！"
+        : "";
   $("#ben").innerHTML =
     (preview ? "<aside>！ " + preview + "</aside>" : "") +
     `<section id="orderline">${B.order
@@ -331,10 +333,12 @@ function drawBattle(g, ts, dt) {
     B.shake -= dt;
   }
   paintLand(g, ts, B);
+  if (B.rite) Crown.backdrop(g, B);
   pairTrail(g, B);
   if (typeof bossLayer === "function") bossLayer(g, B, ts);
   for (const b of B.bs) b.at += dt;
   BattleArt.paint(g, B);
+  if (B.rite) Crown.front(g, B);
   for (const f of B.fx) {
     f.t += dt;
     const i = Math.min(7, Math.floor(f.t / 0.07)),

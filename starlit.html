@@ -354,7 +354,7 @@
           <small>ドット王国の冒険　／　動く図鑑</small>
           <h1>星灯りの冒険者たち</h1>
         </div>
-        <a href="./?v=3.3.0">本編へ ↗</a>
+        <a href="./?v=3.4.0">本編へ ↗</a>
       </header>
       <div class="content">
         <section id="feature" aria-label="動きの見本">
@@ -377,6 +377,11 @@
             <button id="next" aria-label="次のキャラクター">›</button>
           </div>
           <div class="controls" id="motion">
+            <div class="row" id="forms" hidden>
+              <button data-form="1">魔王</button>
+              <button data-form="2">覚醒魔王</button>
+              <button data-form="3">終焉の魔王</button>
+            </div>
             <div class="row">
               <button data-act="idle">待機</button
               ><button data-act="attack">攻撃</button
@@ -422,7 +427,7 @@
         </section>
       </div>
     </main>
-    <script src="./field-art.js?v=330"></script>
+    <script src="./field-art.js?v=340"></script>
     <script>
       (() => {
         "use strict";
@@ -674,7 +679,9 @@
           night = false,
           paused = matchMedia("(prefers-reduced-motion: reduce)").matches,
           thumbs = [];
-        let battle = location.hash === "#battle",
+        let form = 1;
+        const maou = () => location.hash === "#maou";
+        let battle = maou() || location.hash === "#battle",
           act = "attack",
           facing = 1;
         const acts = {
@@ -726,6 +733,10 @@
           );
           g.save();
           g.translate(battle ? x : 105, 51);
+          if (battle && choice.id === 9 && form === 3) {
+            g.translate(0, 4);
+            g.scale(0.9, 0.9);
+          }
           if (battle) {
             g.scale(facing, 1);
             if (act === "guard") {
@@ -744,6 +755,7 @@
               }
             }
             FieldArt.battle(g, choice.id, elapsed, {
+              form: choice.id === 9 ? form : 0,
               phase: t,
               pain,
               stride: 0,
@@ -768,6 +780,9 @@
           }
         }
         function sync() {
+          $("forms").hidden = !(battle && choice.id === 9);
+          for (const e of $("forms").children)
+            e.setAttribute("aria-pressed", Number(e.dataset.form) === form);
           $("battleMode").setAttribute("aria-pressed", battle);
           $("fieldMode").setAttribute("aria-pressed", !battle);
           for (let e of document.querySelectorAll("[data-mode],[data-dir]"))
@@ -795,17 +810,21 @@
             : "0 / 0";
           $("total").textContent = group.length + "体";
           $("empty").hidden = !!group.length;
-          $("name").textContent = choice.name;
+          $("name").textContent = $("forms").hidden
+            ? choice.name
+            : ["", "魔王", "覚醒魔王", "終焉の魔王"][form];
           $("serial").textContent =
             "#" + String(choice.id + 1).padStart(3, "0");
           $("skill").textContent = battle
             ? act === "attack"
-              ? choice.skill
+              ? $("forms").hidden
+                ? choice.skill
+                : ["", "暗黒剣", "黒翼の嵐", "終焉の星"][form]
               : acts[act]
             : choice.skill;
           $("screen").setAttribute(
             "aria-label",
-            choice.name +
+            $("name").textContent +
               "の" +
               (battle
                 ? acts[act]
@@ -888,8 +907,23 @@
           history.replaceState(null, "", location.pathname + location.search);
           changeView(false);
         };
+        function showMaou() {
+          $("search").value = "";
+          $("group").value = "all";
+          night = true;
+          facing = -1;
+          form = 1;
+          changeView(true);
+          choose(all.find((o) => o.id === 9));
+        }
+        for (const el of $("forms").children)
+          el.onclick = () => {
+            form = Number(el.dataset.form);
+            resetMotion();
+            sync();
+          };
         window.addEventListener("hashchange", () =>
-          changeView(location.hash === "#battle"),
+          maou() ? showMaou() : changeView(location.hash === "#battle"),
         );
         for (let el of document.querySelectorAll("[data-act],[data-side]"))
           el.onclick = () => {
@@ -943,7 +977,8 @@
           requestAnimationFrame(frame);
         }
         if (location.hash === "#new") $("group").value = "new";
-        filter();
+        if (maou()) showMaou();
+        else filter();
         requestAnimationFrame(frame);
       })();
     </script>
