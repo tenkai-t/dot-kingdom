@@ -39,6 +39,7 @@ const Journal = (() => {
     s.explore = {};
     for (let m of Object.keys(MAPS)) {
       let x = o.explore?.[m];
+      if(typeof x==="string" && Horizon.original[m] && x.length!==cells(m).length)x=Horizon.migrate(m,x,cells(m));
       if (
         typeof x === "string" &&
         x.length === cells(m).length &&

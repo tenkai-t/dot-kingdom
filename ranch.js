@@ -117,12 +117,22 @@ const Ranch = (() => {
         if (stats[f]?.[a]) v[a] += Math.ceil(v[a] * stats[f][a]);
       }
     }
+    const aspect = Horizon.aspect(c);
+    if (aspect) v[aspect] += Math.ceil(v[aspect] * 0.08);
     return v;
   }
   function unique(c) {
     if (c < 1000) return [];
     const list = [],
       f = form(c);
+    if (Horizon.element(c))
+      list.push({
+        n: Horizon.element(c) + "の波動",
+        k: "m",
+        m: 1.8,
+        mp: 12,
+        tg: "E",
+      });
     if (bond(c) >= 20)
       list.push({ n: "心のしっぽ", k: "p", m: 1.5, mp: 3, tg: "e", dd: 1 });
     if (bond(c) >= 45)
@@ -176,7 +186,15 @@ const Ranch = (() => {
     [5, 13],
     [13, 13],
   ];
-  const herd = () => S.res.filter((c) => c >= 1000);
+  const herd = () =>
+    S.res
+      .filter((c) => c >= 1000 && S.fl.scout !== c)
+      .sort((a, b) =>
+        S.fl.paddock === undefined
+          ? 0
+          : +Horizon.harmony(b, S.fl.paddock) -
+            Horizon.harmony(a, S.fl.paddock),
+      );
   function visitors(m) {
     if (m !== "pasture") return [];
     let list = herd(),
@@ -215,6 +233,7 @@ const Ranch = (() => {
   function animate(g, m, t) {
     if (m !== "pasture") return;
     if (S.quiet) t = 0;
+    Horizon.paddock(g, t);
     for (let j = 0; j < 7; j++) {
       let x = 45 + ((j * 71) % 190),
         y = 87 + sin(j + t * 0.001) * 20;
@@ -254,6 +273,14 @@ const Ranch = (() => {
       g.fillRect(r(x), r(y), w, d);
     };
     const ink = "#221934";
+    if (Horizon.sig(c) >= 0) {
+      for (let j = 0; j < 3; j++) {
+        let x = Math.cos(t * 3 + 2 * j) * 18,
+          y = z + 6 + Math.sin(t * 3 + 2 * j) * 9;
+        px(Horizon.tones[Horizon.sig(c)], x - 3, y, 7, 2);
+        px("#fffdd4", x, y - 3, 2, 7);
+      }
+    }
     if (f === 1) {
       px(ink, -8, z - 6, 16, 7);
       px("#ec921a", -7, z - 5, 14, 5);
@@ -367,12 +394,16 @@ const Ranch = (() => {
       .slice(page * size, page * size + size)
       .map(
         (c) =>
-          `<button class="animal" data-a="pet" data-i="${c}">${badge(c, 67)}<span><strong>${NM(c)}</strong>　Lv.${D(c).lv}　${S.party.includes(c) ? "冒険中" : "牧場"}<br><small>${spirit(c)[0]}　♥ ${bond(c)} ／ 100</small><i class="love"><i style="width:${bond(c)}%"></i></i></span> ›</button>`,
+          `<button class="animal" data-a="pet" data-i="${c}">${badge(c, 67)}<span><strong>${NM(c)}</strong>　Lv.${D(c).lv}　${S.party.includes(c) ? "冒険中" : S.fl.scout === c ? "探検中" : "牧場"}<br><small>${spirit(c)[0]}　♥ ${bond(c)} ／ 100</small><i class="love"><i style="width:${bond(c)}%"></i></i></span> ›</button>`,
       )
       .join("");
     ov(
       mhead() +
-        panel(intro) +
+        panel(
+          intro +
+            button("mv", "牧場探検隊", "safari", true) +
+            button("mv", "開拓と交易", "frontier"),
+        ) +
         panel(
           (cards ||
             "草原で出会った魔物が、戦闘後に仲間になることがあります。") +
@@ -427,7 +458,8 @@ const Ranch = (() => {
             .map((p) => "<br>◆ " + p.n + " ／ " + NM(p.a === c ? p.id : p.a))
             .join("")}</p>`,
         ) +
-        evoList(c),
+        evoList(c) +
+        Horizon.petInfo(c),
     );
   }
   function preview(c, f) {
@@ -458,6 +490,8 @@ const Ranch = (() => {
     );
   }
   function send(c, switchId) {
+    if (c === S.fl.scout)
+      return pet(c, "探検中です。探検隊で帰還を確認しよう。");
     let back = S.party.includes(c);
     if (back && S.party.length <= 1) return;
     if (!back && S.party.length === 4) {
@@ -491,7 +525,9 @@ const Ranch = (() => {
     if (a === "harvest") {
       if (!waiting(S.fl, "berry_at", 45)) {
         S.fl.berry_at = S.steps;
-        S.fl.berries = berry() + (Hearth.built(0) ? 2 : 1);
+        S.fl.berries =
+          berry() + (Hearth.built(0) ? 2 : 1) + (S.fl.orchard ? 2 : 0);
+        if (S.fl.orchard) S.inv.spice = (S.inv.spice | 0) + 1;
         save();
         menu("木の実が採れました。");
       }

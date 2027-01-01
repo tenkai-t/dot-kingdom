@@ -1205,5 +1205,5 @@ const KingdomArt = (() => {
       if (MAP === "field1" && i < 7) box(g, "#fff6aaae", x, 221 - z, 1, 1);
     }
   }
-  return { draw, object, weather, ready: atlas };
+  return { draw, object, weather, ready: atlas,stamp,patch,tuft,flower,oval,sparkle,seed,R,lamp };
 })();

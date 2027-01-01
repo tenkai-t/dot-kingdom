@@ -866,3 +866,15 @@ body.big #commandBar button {
 #b2 {
   flex-shrink: 0;
 }
+
+#voy{border:1px solid #88764f;background:#212e48;color:#ffe2a0;border-radius:5px;padding:.2em .45em;font:inherit;font-size:clamp(10px,2.8vw,14px);white-space:nowrap}
+.combat #voy{display:none}
+#b1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#b2,#goal,#voy{flex-shrink:0}
+#chart{display:block;margin:7px 0;width:100%;height:auto;touch-action:none;cursor:grab;image-rendering:auto;border-radius:5px;box-shadow:0 3px 8px #10142788}
+.chartbar{display:flex;justify-content:space-between;gap:3px;margin-top:8px}
+#ov .chartbar .btn{padding:7px 3px;flex:1;min-width:0;margin:0;font-size:clamp(11px,3vw,15px);white-space:nowrap}
+.portrow{display:flex;align-items:center;justify-content:space-between;padding:10px 0;gap:5px;border-bottom:1px solid #536a88}
+.portrow>div:last-child{max-width:34%;text-align:right}
+#ov .portrow .btn{padding:8px 10px}
+#ov .portrow small{line-height:1.5;display:block}

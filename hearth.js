@@ -428,6 +428,7 @@ const Council = (() => {
     let b =
       button("hg", "広場へ行く", "capital", true, !H.open()) +
       button("mv", "牧場の仲間", "ranch") +
+      button("mv", "開拓と交易", "frontier", true) +
       button("mv", "試練", "tower");
     let guide = panel(
       '<b>広場の案内</b>　<small>建物をタップ、または前でＡ</small><div class="sites">' +

@@ -5591,7 +5591,7 @@ const FieldArt = ((player) => {
       +moving,
       +!!special,
       seed,
-      pet ? Ranch.form(pet) : 0,
+      pet ? Ranch.form(pet) : 0, pet ? Horizon.sig(pet) : -1,
       +!!shiny,
     ].join("/");
     let frame = frames.get(key);

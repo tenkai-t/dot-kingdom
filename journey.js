@@ -268,6 +268,7 @@ const groups = [
     [
       ["quest", "クエスト"],
       ["map", "マップ"],
+      ["travel", "旅支度"],
     ],
   ],
   [
@@ -314,6 +315,9 @@ function navigate(key, back = false) {
     equip: () => equipV(S.party[0]),
     quest: questV,
     map: mapV,
+    travel: () => Horizon.travel(),
+    frontier: () => Horizon.frontier(),
+    safari: () => Horizon.safari(),
     item: () => itemV(),
     cook: cookV,
     best: () => bestV(),
@@ -422,6 +426,7 @@ function preferences() {
   );
 }
 function handleAction(a, i, t) {
+  if (Horizon.handle(a, i, t)) return true;
   if (Council.act(a, i) || Ranch.act(a, i) || Spire.act(a, i)) return true;
   if (a === "watch") {
     S.fl.command_watch = S.fl.command_watch ? 0 : 1;
@@ -481,13 +486,18 @@ function journey() {
   return ["village", "王国に平和が戻った！ 村の祝祭を見に行こう。"];
 }
 function nextGate() {
-  const [dest, , point] = journey();
+  const [dest, , point] = Horizon.targetRoute() || journey();
   if (dest === MAP) return point;
   const todo = [[MAP, null]],
     seen = new Set([MAP]);
   for (const [m, gate] of todo)
-    for (const w of WARP[m] || []) {
-      if (seen.has(w.to) || (w.need && !S.fl[w.need])) continue;
+    for (const w of Horizon.zone(dest)
+      ? [...(WARP[m] || [])].sort(
+          (a, b) => Number(!!Horizon.zone(b.to)) - Number(!!Horizon.zone(a.to)),
+        )
+      : WARP[m] || []) {
+      if (seen.has(w.to) || Horizon.lock(w) || (w.need && !S.fl[w.need]))
+        continue;
       if (w.to === dest) return gate || w;
       seen.add(w.to);
       todo.push([w.to, gate || w]);
@@ -503,6 +513,7 @@ function objectiveCard() {
       "</p>" +
       (typeof ledger === "function" ? ledger() : "") +
       button("mv", "地図を見る", "map", true) +
+      button("mv", "旅支度", "travel") +
       button("mv", "王国 Lv." + Hearth.lv(), "realm") +
       button("mv", "牧場", "ranch"),
   );
@@ -510,7 +521,16 @@ function objectiveCard() {
 function fieldGuide(g, cx, cy, ts) {
   if (S.guide === false || MSG || journeyScene || childRun || mode !== "field")
     return;
-  const key = MAP + ":" + Object.keys(S.fl).length + ":" + !!S.fl.royal;
+  const key =
+    MAP +
+    ":" +
+    Object.keys(S.fl).length +
+    ":" +
+    !!S.fl.royal +
+    ":" +
+    Horizon.light() +
+    ":" +
+    S.fl.pin;
   if (key !== fieldGuide.key || fieldGuide.save !== S) {
     fieldGuide.key = key;
     fieldGuide.save = S;

@@ -5,6 +5,14 @@ const Crown = (() => {
   const { round: r, max, min, sin, cos, PI, floor } = Math;
   const stages = ["", "魔王", "覚醒魔王", "終焉の魔王"];
   const spec = {
+    guardian0: ["club", 1.48, 4],
+    guardian1: ["fire", 1.64, 4],
+    guardian2: ["ice", 1.84, 4],
+    guardian3: ["shell", 1.92, 4],
+    guardian4: ["drain", 1.8, 5],
+    guardian5: ["ice", 1.68, 4],
+    guardian6: ["wing", 2.1, 4],
+    guardian7: ["dusk", 2.4, 5],
     boss1: ["club", 1.05, 4],
     boss2: ["fire", 2.2, 4],
     boss3: ["ice", 3.75, 4],
