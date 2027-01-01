@@ -453,11 +453,24 @@
     }
     g.restore();
   }
-  function label(g, s, x, y, c = "#ffe1a0") {
+  function label(g, s, x, y, c = "#ffe1a0", exit) {
     g.save();
     g.font = "bold 7px sans-serif";
     g.textAlign = "center";
     let w = Math.ceil(g.measureText(s).width) + 6;
+    // Keep the entrance and the arriving party in view, even on narrow paths.
+    if (exit) {
+      const { vertical, px, py } = exit,
+        gap = w / 2 + 13,
+        side = x <= 96 ? 1 : -1;
+      if (vertical) {
+        x += side * gap;
+        y += 2;
+      } else y += y < 24 ? 21 : -18;
+      const left = cl(x, w / 2 + 1, 191 - w / 2);
+      if (A(left - px) < gap && y + 4 > py - 15 && y - 8 < py + 10)
+        y = py < 38 ? py + 21 : py - 22;
+    }
     x = R(cl(x, w / 2 + 1, 191 - w / 2));
     y = R(cl(y, 10, 218));
     B(g, "#101c35ed", x - w / 2, y - 8, w, 11);
@@ -504,8 +517,14 @@
           g,
           MAPS[w.to].n,
           x,
-          y < 20 ? y + 16 : y - 12,
+          y,
           H.lock(w) ? "#ffaf98" : "#ffe09e",
+          {
+            vertical:
+              w.kind === "port" || w.y === 0 || w.y === MAPS[MAP].g.length - 1,
+            px: P.fx * 16 + 8 - cx,
+            py: P.fy * 16 + 8 - cy,
+          },
         );
       }
     }
