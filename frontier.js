@@ -269,8 +269,6 @@
     if (v?.town) {
       let x = v.cx * 16 + 8 - cx,
         y = 6 * 16 - cy;
-      if (v.i === 1 && v.r < 6 && f.harbor)
-        H.sprite(g, 13, x + 47, y + 5 + Math.sin(q * 3), 32);
       if (v.i === 1 && v.r === 3 && f.airship)
         H.sprite(g, 14, x - 43, y - 13 + Math.sin(q * 2) * 3, 39);
       if (f["branch" + v.r]) {

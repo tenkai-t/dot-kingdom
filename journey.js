@@ -538,6 +538,7 @@ function fieldGuide(g, cx, cy, ts) {
   }
   const gate = fieldGuide.goal;
   if (!gate) return;
+  Horizon.trail(g, gate, cx, cy, ts);
   const dx = gate.x * 16 + 8 - cx,
     dy = gate.y * 16 - cy - 7;
   const x = cl(dx, 9, 183),

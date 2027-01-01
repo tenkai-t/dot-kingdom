@@ -134,12 +134,16 @@
         "</b><em>" +
         MAPS[MAP].n +
         "</em></div><p>" +
-        (msg || H.hint?.() || "村の西から、青帆の港へ。") +
+        (msg ||
+          (f.harbor || v?.i === 9 || (v?.i === 2 && !f["settler" + v.r])
+            ? H.hint()
+            : "世界地図で目的地を選ぶと、足元の金色の点が曲がり角を案内します。")) +
         "</p>" +
         button("mv", "世界地図", "map", true) +
         button("mv", "開拓と交易", "frontier") +
         button("mv", "牧場探検隊", "safari"),
     );
+    a += H.portCard();
     if (ship)
       a += panel(
         "<b>蒼海航路　東西 " +
@@ -151,7 +155,11 @@
             .map(([x, y], r) =>
               btn(
                 "sail",
-                H.regions[r].names[1] + "　" + x + "・" + y,
+                H.regions[r].names[1] +
+                  "　" +
+                  (H.blocked(id(r, 1))
+                    ? "封印中"
+                    : "Lv." + H.lev[r] + "〜　" + x + "・" + y),
                 r,
                 false,
                 !!H.blocked(id(r, 1)),

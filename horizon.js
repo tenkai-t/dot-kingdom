@@ -502,7 +502,9 @@ const Horizon = (() => {
         queue.push([a, b]);
       }
     for (let y = 1; y < h - 1; y++)
-      for (let x = 1; x < w - 1; x++) if (!seen.has(y * w + x)) g[y][x] = wall;
+      for (let x = 1; x < w - 1; x++)
+        // Only close unreachable floor. Lakes, rivers and house walls already have collision.
+        if (!TCH[g[y][x]][1] && !seen.has(y * w + x)) g[y][x] = wall;
     if (!cave) WARPOK[m] = 1;
     if (v.ocean) {
       MAPS[m].enc = {
@@ -674,5 +676,23 @@ const Horizon = (() => {
     }
   }
   for (let v of Object.values(zones)) populate(v);
+  // Extend the view south of the original quay. No walkable cells or event IDs move.
+  const coast = [
+    ["funa", 35, 42],
+    ["koi", 25, 32],
+    ["eel", 25, 28],
+    ["pearl", 15, 17],
+  ];
+  for (let r = 0; r < ports.length; r++) {
+    const v = get(r, 1);
+    v.quay = v.h - 1;
+    v.g[v.quay] = Array.from({ length: v.w }, (_, x) =>
+      x === v.cx ? "S" : "~",
+    );
+    for (let i = 0; i < 3; i++) v.g.push(Array(v.w).fill("~"));
+    v.h = v.g.length;
+    FISH[v.m] = coast;
+  }
+  for (const i of [0, 2, 6]) FISH[id(5, i)] = coast;
   return Object.assign(api, { regions, lev, ports, sea, goods, origins });
 })();

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="kingdom-build" content="Ver 5.0.0"><title>ドット王国の冒険</title>
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="kingdom-build" content="Ver 5.0.1"><title>ドット王国の冒険</title>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
@@ -39,7 +39,7 @@ button,canvas,.dp,.ab{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 .tcard b{color:var(--ac)}
 .tver{opacity:.85;font-size:12px}
 select,input{font:inherit;color:#111}small{opacity:.85}
-</style><link rel="stylesheet" href="kingdom.css?v=500"></head><body><div id="app"><div id="vw"><canvas id="cv" width="192" height="224"></canvas><div id="identities"></div><div id="log"></div><div id="msg" data-a="msg"></div></div>
+</style><link rel="stylesheet" href="kingdom.css?v=501"></head><body><div id="app"><div id="vw"><canvas id="cv" width="192" height="224"></canvas><div id="identities"></div><div id="log"></div><div id="msg" data-a="msg"></div></div>
 <div id="bar"><span id="b1"></span><button data-a="mv" data-i="quest" id="goal">◆ いまの目的</button><button data-a="mv" data-i="travel" id="voy">旅支度</button><span id="b2"></span></div><div id="band"></div>
 <div id="pad"><div class="dp"><span></span><button data-d="u">▲</button><span></span><button data-d="l">◀</button><span></span><button data-d="r">▶</button><span></span><button data-d="d">▼</button><span></span></div>
 <div class="ab"><button data-a="btnA">A</button><button data-a="btnB">B</button><button class="m" data-a="menu">MENU</button></div></div>
@@ -373,7 +373,7 @@ for(const c of S.party){const d=D(c);if(d.hp<=0)continue;await addExp(c,exp,0)}f
 if(!opts.boss){const dr=Math.random();if(dr<.12){const k=pick(['potion','potion','ether']);S.inv[k]=(S.inv[k]|0)+1;await note(IT[k].n+'を 手に入れた！',700)}
 for(const e of en){const md=MATD[e.c];if(md&&Math.random()<.5){S.inv[md]=(S.inv[md]|0)+1;await note(IT[md].n+'を 手に入れた！',600)}if(e.sh&&Math.random()<.1){const sk=pick(SEEDS);S.inv[sk]=(S.inv[sk]|0)+1;await note(IT[sk].n+'を 手に入れた！',700)}}for(const e of en){const cnt=[...S.party,...S.res].filter(c=>SP(c)==e.c).length;if(cnt>=3)continue;const rate=(e.sh?[.5,.25,.12]:[.07,.03,.015])[cnt];if(Math.random()<rate){noteOff();const yes=await choice(CH[e.c].n+'が 仲間になりたそうに こちらを見ている！',['仲間にする','ことわる']);if(yes==0){const iid=joinMon(e.c,Math.max(1,Math.min(e.lv,avgLv())),e.sh);jin([72,79,84]);await note(CH[e.c].n+'が 仲間になった！',1000);await nameAsk(iid)}break}}}}
 else if(res=='lose'){await note('全滅してしまった…',1200);if(!opts.arena&&!opts.safe&&!opts.boss&&S.fl.boss1)S.gold=Math.floor(S.gold/2);for(const c of S.party){const s=cst(c);D(c).hp=s.mhp;D(c).mp=s.mmp}}
-noteOff();if(res=='win'){if(opts.story)S.fl[opts.boss.fl]=1;if(opts.trial)Spire.win(opts.trial);Horizon.win(opts.expedition,en);achCheck()};mode='field';$('#cmd').style.display='none';$('#pad').style.display='flex';leaveBattle();BT=null;if(res=='lose'&&!opts.arena&&!opts.safe)setMap('village',9,12,'u');else bgm();if(!opts.hidden)save();return res}
+noteOff();if(res=='win'){if(opts.story){S.fl[opts.boss.fl]=1;Horizon.arrived(opts.boss)}if(opts.trial)Spire.win(opts.trial);Horizon.win(opts.expedition,en);achCheck()};mode='field';$('#cmd').style.display='none';$('#pad').style.display='flex';leaveBattle();BT=null;if(res=='lose'&&!opts.arena&&!opts.safe)setMap('village',9,12,'u');else bgm();if(!opts.hidden)save();return res}
 async function addExp(c,x,q){const d=D(c);if(d.lv>=LVMAX)return;d.exp+=x;while(d.lv<LVMAX&&d.exp>=expNeed(d.lv)){d.exp-=expNeed(d.lv);const o=cst(c);d.lv++;const n=cst(c);d.hp+=n.mhp-o.mhp;d.mp+=n.mmp-o.mmp;if(q)continue;jin([76,79,84]);await note(NM(c)+'は レベル'+d.lv+'に上がった！',d.lv%10==0?1100:700);const ns=SKL[roleOf(c)].find((s,i)=>SKLV[i]==d.lv);if(ns)await note(NM(c)+'は '+ns.n+'を覚えた！',900);const nu=uniq(c).find(u=>u.lv==d.lv);if(nu)await note(NM(c)+'は 固有スキル '+nu.n+'を覚えた！',900)}}
 // ================= rendering
 function sprc(g,c,r,sh,col,x,y,fl,k,sc){const im=k?(sh?IM.ks:IM.k[r]):(sh?IM.s:IM.m[r]);g.save();if(sc&&sc!=1){g.translate(x,y);g.scale(sc,sc);x=0;y=0}if(fl){g.translate(x+24,y);g.scale(-1,1);g.drawImage(im,col*24,c*20,24,20,0,0,24,20)}else g.drawImage(im,col*24,c*20,24,20,x,y,24,20);g.restore()}
@@ -495,7 +495,7 @@ BOSS.throne.need='maou_open';
 CHEST.shrine.push({x:13,y:2,fl:'c_basket',it:{hipotion:2}});
 if(location.hostname.endsWith('.github.io'))fetch('./',{cache:'no-store'}).then(r=>r.text()).then(h=>{
  const tag=h.match(/name="kingdom-build" content="Ver ([0-9.]+)"/)?.[1]
- if(tag&&tag.localeCompare('5.0.0',undefined,{numeric:true})>0&&mode==='title'&&$('#ov').style.display!=='flex'&&sessionStorage.getItem('dk_upd')!==tag){
+ if(tag&&tag.localeCompare('5.0.1',undefined,{numeric:true})>0&&mode==='title'&&$('#ov').style.display!=='flex'&&sessionStorage.getItem('dk_upd')!==tag){
  sessionStorage.setItem('dk_upd',tag);location.replace('./?v='+tag)}
 }).catch(()=>{})
 })();
@@ -626,7 +626,7 @@ for(const m in NPC)for(const e of NPC[m])if(e.t=='quest'&&QSPR[e.fl]!=null)e.c=Q
 // ================= title / boot
 function bgm(){if(!UNL||!S)return;let k=null;if(!S.mute&&vb()>0){if(mode=='title')k='town';else if(mode=='battle')k=BT&&BT.opts.boss?'boss':'battle';else k=MAPS[MAP].bgm}const sh=0,key=k?k+sh:'';if(key===bk)return;if(!k)bgmStop();else bgmPlay(k,sh)}
 TRK.field={bpm:100,root:62,sc:'maj',ch:[[0,0],[-5,0],[-3,1],[-7,0]],rest:.3,arp:0,lead:'triangle',lv:.2,dr:1,bb:2,seed:41};TRK.dungeon={bpm:78,root:50,sc:'phr',ch:[[0,1],[-4,0],[-2,0],[-5,0]],rest:.45,arp:0,lead:'triangle',lv:.22,dr:0,bb:2,seed:27};
-function titleM(){const has=[0,1,2,3,4].some(i=>rd(i));$('#tm').innerHTML=`<div class="tsub">〜 封印の鍵と魔王城 〜</div><canvas id="tcv" width="320" height="72"></canvas><button class="btn tbtn" data-a="tnew">はじめから</button><button class="btn g tbtn" data-a="tcont" ${has?'':'disabled'}>つづきから</button><div class="tcard">魔王がよみがえり、王国は結界に閉ざされた。各地のボスが持つ「封印の鍵」を集め、仲間とともに魔王城へ向かおう！</div><div class="tcard"><b>あそびかた</b><br>・十字キー／画面タップで移動<br>・A：話す・調べる　B：もどる<br>・MENU：パーティ・アイテム・クエストなど<br>・西の港から５大陸と蒼海・天空・深淵へ<br>・旅支度で地図、乗り物、開拓、牧場探検隊<br>・王国復興、モンスター牧場、試練の塔100階</div><small class="tver">Ver 5.0.0　七つの航路と星の大陸</small>`;
+function titleM(){const has=[0,1,2,3,4].some(i=>rd(i));$('#tm').innerHTML=`<div class="tsub">〜 封印の鍵と魔王城 〜</div><canvas id="tcv" width="320" height="72"></canvas><button class="btn tbtn" data-a="tnew">はじめから</button><button class="btn g tbtn" data-a="tcont" ${has?'':'disabled'}>つづきから</button><div class="tcard">魔王がよみがえり、王国は結界に閉ざされた。各地のボスが持つ「封印の鍵」を集め、仲間とともに魔王城へ向かおう！</div><div class="tcard"><b>あそびかた</b><br>・十字キー／画面タップで移動<br>・A：話す・調べる　B：もどる<br>・MENU：パーティ・アイテム・クエストなど<br>・西の港から５大陸と蒼海・天空・深淵へ<br>・旅支度で地図、乗り物、開拓、牧場探検隊<br>・王国復興、モンスター牧場、試練の塔100階</div><small class="tver">Ver 5.0.1　七つの航路と星の大陸</small>`;
 skyline()}
 
 async function startGame(isNew){clearInterval(window.__tt);cl2();$('#ttl').style.display='none';mode='field';$('#pad').style.display='flex';bgm();applyBig();if(!isNew&&MAP==='village'&&S.fl.boss1&&!S.fl.breadseen)await homecoming();if(isNew){await say(['ここは ドット王国。','ある日、魔王がよみがえり、人々は各地の洞くつや遺跡に閉じ込められてしまった。','魔王城は結界に守られている。結界を解くには、各地のボスが持つ「封印の鍵」を集めなければならない。','勇者は王様に召集され、冒険に旅立つ…。','村の北の道から、ドット王城へ行こう。王様と王宮僧侶（そうりょ）が待っているよ。\n（A・タップで文字を送る／十字キーで移動／MENUで各種メニュー）'])}}
@@ -776,7 +776,7 @@ async function banter(){if(MAP==='village'&&S.fl.boss1&&!S.fl.breadseen)await ho
 
 </script>
 <script src="field-art.js?v=500"></script>
-<script src="journey.js?v=500"></script>
+<script src="journey.js?v=501"></script>
 <script src="actors.js?v=401"></script>
 <script src="battle.js?v=400"></script>
 <script src="landscape.js?v=400"></script>
@@ -790,12 +790,12 @@ async function banter(){if(MAP==='village'&&S.fl.boss1&&!S.fl.breadseen)await ho
 <script src="theatre.js?v=400"></script>
 <script src="journal.js?v=500"></script>
 <script src="spire.js?v=400"></script>
-<script src="horizon.js?v=500"></script>
-<script src="scenery.js?v=500"></script>
-<script src="travel.js?v=500"></script>
-<script src="encounters.js?v=500"></script>
-<script src="frontier.js?v=500"></script>
-<script src="atlas.js?v=500"></script>
+<script src="horizon.js?v=501"></script>
+<script src="scenery.js?v=501"></script>
+<script src="travel.js?v=501"></script>
+<script src="encounters.js?v=501"></script>
+<script src="frontier.js?v=501"></script>
+<script src="atlas.js?v=501"></script>
 <script>
 (async()=>{IM.m=await Promise.all(SRC.m.map(ld));IM.k=await Promise.all(SRC.k.map(ld));for(const k of['s','ks','f','w','t'])IM[k]=await ld(SRC[k]);S={mute:0,ch:{}};setMap('village',9,12,'u');S=null;titleM();requestAnimationFrame(loop)})();
 </script></body></html>

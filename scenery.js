@@ -94,11 +94,19 @@
           hill = TCH[t][1] && t !== "h",
           green = ["meadow", "pine"].includes(land);
         if (wet) {
-          B(g, colors[r], x, y, 32, 32);
+          B(g, v.quay ? "#1c81ac" : colors[r], x, y, 32, 32);
+          if (v.quay && b > v.quay)
+            B(g, b === v.quay + 1 ? "#136599" : "#115589", x, y, 32, 32);
           for (let l = 0; l < 11; l++)
             B(
               g,
-              l % 3 ? "#99dafa55" : "#13216935",
+              r === 3 && !town
+                ? l % 3
+                  ? "#ffad3577"
+                  : "#85111b80"
+                : l % 3
+                  ? "#99dafa55"
+                  : "#13216935",
               x + roll(23),
               y + roll(30),
               3 + roll(7),
@@ -110,7 +118,7 @@
                 yy = y + (dy > 0 ? 29 : 0);
               B(
                 g,
-                r === 3 ? "#ffc558" : "#d5fff3",
+                r === 3 && !town ? "#ffc558" : "#d5fff3",
                 xx,
                 yy,
                 dx ? 3 : 32,
@@ -136,8 +144,11 @@
           }
         } else if (t === "p" || t === "f" || t === "S" || t === "h") {
           let bridge =
-            (water(u - 1, b) && water(u + 2, b)) ||
-            (water(u, b - 1) && water(u, b + 2));
+            t === "p" &&
+            ((water(u - 1, b) && (water(u + 1, b) || water(u + 2, b))) ||
+              (water(u - 2, b) && water(u + 1, b)) ||
+              (water(u, b - 1) && (water(u, b + 1) || water(u, b + 2))) ||
+              (water(u, b - 2) && water(u, b + 1)));
           patch(
             g,
             x,
@@ -266,7 +277,7 @@
           if (z === "~" || (ocean && z === ".")) {
             B(
               g,
-              r === 3 ? "#ffca76" : "#b6eeff",
+              r === 3 && !town ? "#ffca76" : "#b6eeff",
               px - 6 + sin(q * 2 + u) * 5,
               py + sin(q + u + b) * 7,
               9,
@@ -274,7 +285,7 @@
             );
             if ((u + b * 3) % 8 === 0 && sin(q + u) > 0)
               sparkle(g, px + 7, py + 7, "#fff8b6", 2);
-            if ((u * 5 + b) % 17 === 0 && r !== 3) {
+            if ((u * 5 + b) % 17 === 0 && (r !== 3 || town) && FISH[m]) {
               oval(g, "#11426899", px + R(6 * sin(q)), py - 7, 5, 2);
               B(g, "#0f5275", px - 6 + 6 * sin(q), py - 10, 2, 6);
             }
@@ -291,6 +302,7 @@
         }
     let xx = v.cx * 32 + 16,
       yy = v.cy * 32;
+    if (v.quay) drawQuay(g, xx, v.quay * 32, v.r, n, q);
     if (r === 0 && i === 2) {
       g.save();
       g.translate(xx - 45, yy - 47);
@@ -363,6 +375,84 @@
     }
     g.restore();
   }
+  // A working dock replaces the broken piles when the carpenter has finished.
+  function drawQuay(g, x, y, r, n, q) {
+    const open = !!S.fl.harbor;
+    g.save();
+    g.translate(x, y);
+    const timber = (a, b, w, h) => {
+      B(g, "#3d2935", a - 1, b - 2, w + 2, h + 4);
+      B(g, "#a86032", a, b, w, h);
+      B(g, "#f7bb72", a, b, w, 2);
+      B(g, "#d78b41", a + 5, b + 4, w - 15, 1);
+      for (let d of [a + 3, a + w - 5]) B(g, "#693b28", d, b + 3, 2, 2);
+    };
+    const post = (a, b) => {
+      oval(g, "#11294180", a, b + 4, 10, 4);
+      B(g, "#4f2c2f", a - 5, b - 18, 11, 21);
+      B(g, "#ab6337", a - 3, b - 18, 6, 20);
+      B(g, "#fbb667", a - 3, b - 17, 2, 16);
+      for (let j of [0, 3]) B(g, "#dbc17d", a - 6, b - 10 + j, 13, 2);
+      oval(g, "#542c26", a, b - 17, 6, 4);
+      oval(g, "#ffcf87", a, b - 18, 5, 3);
+    };
+    for (let u = -13; u <= 12; u++) {
+      timber(32 * u - 16, -9, 31, 8);
+      if ((u + 12) % 3 === 0 && u !== 0) post(32 * u, 4);
+    }
+    B(g, "#0e3154aa", -16, 0, 32, open ? 56 : 29);
+    for (let i = 0; i < (open ? 6 : 3); i++) timber(-16, i * 8, 32, 7);
+    for (let d of [-1, 1]) {
+      post(16 * d, 13);
+      post(16 * d, open ? 50 : 31);
+    }
+    if (!open) {
+      timber(-17, 12, 34, 7);
+      for (let a = -14; a <= 10; a += 10) B(g, "#ffc84e", a, 13, 5, 5);
+      for (let j = 0; j < 3; j++) {
+        g.save();
+        g.translate(-70 + j * 26, 63 + R(sin(q * 2 + j) * 2));
+        g.rotate(0.17 - j * 0.29);
+        timber(-10, 0, 25, 5);
+        g.restore();
+      }
+    } else {
+      let dy = R(sin(q * 2) * 2);
+      for (let j = 0; j < 5; j++)
+        B(
+          g,
+          "#80d3ff90",
+          32 + sin(j + q * 2) * 5,
+          71 + j * 4 + dy,
+          57 - j * 7,
+          2,
+        );
+      sprite(g, 13, 64, 78 + dy, 91, 85);
+      B(
+        g,
+        ["#fff7cd", "#ef5856", "#42eff0", "#ffc04a"][S.fl.flag || 0],
+        53,
+        7 + dy,
+        16,
+        6,
+      );
+      for (let j of [0, 1]) {
+        let h = -102 + j * 35;
+        B(g, "#19283b", h, 12, 3, 51);
+        B(g, "#ffcf7b", h, 12, 1, 51);
+        B(g, "#fff4aa", h - 2, 14, 7, 10);
+        B(g, "#bd4a31", h - 2, 18, 7, 4);
+      }
+      if (n >= 2) lamp(g, 56, 49, 56, "#ffcf589c");
+    }
+    for (let j = 0; j < 6; j++) {
+      let a = R(144 + sin(q * 0.7 + j) * 19 + j * 6),
+        b = R(53 + cos(q + j) * 14);
+      B(g, "#74d9ef", a, b, 7, 2);
+      B(g, "#ccf8ff", a + 1, b + 2, 3, 1);
+    }
+    g.restore();
+  }
   function label(g, s, x, y, c = "#ffe1a0") {
     g.save();
     g.font = "bold 7px sans-serif";
@@ -393,10 +483,21 @@
         else stamp(g, w.kind === "rock" ? 4 : 12, x, y + 7, 18);
         sparkle(g, x, y - 7, "#ffed86", 2);
       } else {
-        B(g, "#311e37", x - 7, y - 5, 14, 10);
-        for (let l = 0; l < 3; l++)
-          B(g, "#deb577", x - 6 + l, y - 4 + l * 3, 12 - l * 2, 2);
-        if (w.kind === "sea") sprite(g, 13, x, y + 4, 22);
+        if (w.kind !== "sea") {
+          B(g, "#311e37", x - 7, y - 5, 14, 10);
+          for (let l = 0; l < 3; l++)
+            B(g, "#deb577", x - 6 + l, y - 4 + l * 3, 12 - l * 2, 2);
+        }
+        if (w.kind === "sea") {
+          label(
+            g,
+            S.fl.harbor ? "乗船　蒼海航路" : "船着場　要復興",
+            x,
+            y + 33,
+            S.fl.harbor ? "#ffe09e" : "#ffbd91",
+          );
+          continue;
+        }
         if (w.kind === "bridge" && !S.fl["road" + v.r])
           stamp(g, 4, x, y + 7, 18);
         label(

@@ -46,13 +46,14 @@
     return [m, MAPS[m].n, p];
   }
   function setPin(m, x = -1, y = -1) {
-    let f = S.fl;
+    let f = S.fl,
+      previous = { pin: f.pin, pinx: f.pinx, piny: f.piny };
     f.pin = m;
     f.pinx = x;
     f.piny = y;
     fieldGuide.key = null;
     if (m && m !== MAP && !nextGate()) {
-      f.pin = "";
+      Object.assign(f, previous);
       fieldGuide.key = null;
       warn("まだ通れる道がありません。封印や乗り物の条件を確認しよう。");
       return;
@@ -68,6 +69,189 @@
       );
     else celebrate("本編の道案内に戻りました");
   }
+  // Trace the same grid the player walks. Treat other exits as stops, and
+  // finish next to a character or a pick-up rather than under its sprite.
+  let routeCache;
+  function course(goal = nextGate()) {
+    if (!goal || !P || !S?.party) return [];
+    const { x, y } = goal,
+      g = MAPS[MAP].g,
+      w = g[0].length,
+      h = g.length;
+    if (!Number.isInteger(x) || !Number.isInteger(y) || g[y]?.[x] === undefined)
+      return [];
+    const key = [
+      MAP,
+      P.x,
+      P.y,
+      x,
+      y,
+      S.steps,
+      H.ride(),
+      S.fl.scout,
+      S.fl.herd_page,
+      Object.keys(S.fl).length,
+    ].join("/");
+    if (routeCache?.key === key && routeCache.save === S)
+      return routeCache.cells;
+    let start = P.x + P.y * w,
+      finish = x + y * w,
+      obstacles = new Set(ents(MAP).map((e) => e.y * w + e.x));
+    const adjacent = obstacles.has(finish) || !H.pass(x, y);
+    for (let gate of WARP[MAP] || []) {
+      let i = gate.x + gate.y * w;
+      if (i !== finish) obstacles.add(i);
+    }
+    let previous = new Int32Array(w * h).fill(-1),
+      queue = [start],
+      cells = [];
+    previous[start] = start;
+    for (let here of queue) {
+      let a = here % w,
+        b = F(here / w);
+      if (here === finish || (adjacent && A(x - a) + A(y - b) === 1)) {
+        for (let k = here; k !== start; k = previous[k])
+          cells.push({ x: k % w, y: F(k / w) });
+        cells.reverse();
+        break;
+      }
+      for (let [dx, dy] of moves) {
+        let u = a + dx,
+          v = b + dy,
+          k = u + v * w;
+        if (
+          u < 0 ||
+          v < 0 ||
+          u >= w ||
+          v >= h ||
+          previous[k] !== -1 ||
+          obstacles.has(k) ||
+          !H.pass(u, v)
+        )
+          continue;
+        previous[k] = here;
+        queue.push(k);
+      }
+    }
+    routeCache = { key, save: S, cells };
+    return cells;
+  }
+  const moves = Object.values(DIR);
+  H.visits.push(() => {
+    routeCache = null;
+  });
+  function trail(g, goal, cx, cy, ts) {
+    if (
+      !pin() ||
+      S.guide === false ||
+      MSG ||
+      journeyScene ||
+      childRun ||
+      mode !== "field" ||
+      !goal
+    )
+      return;
+    const points = course(goal);
+    let pulse = S.quiet || S.fl.lite ? -1 : F(ts / 170) % 7;
+    for (let i = 0; i < Math.min(points.length, 6); i++) {
+      let { x, y } = points[i];
+      if (x === goal.x && y === goal.y) break;
+      let a = x * 16 + 8 - cx,
+        b = y * 16 + 9 - cy;
+      if (a < 3 || a > 189 || b < 3 || b > 221) continue;
+      const d = i === pulse ? 2 : 1;
+      g.fillStyle = "#442435d9";
+      g.fillRect(a - d - 1, b - d, 2 * d + 3, 2 * d + 1);
+      g.fillRect(a - d, b - d - 1, 2 * d + 1, 2 * d + 3);
+      g.fillStyle = i === pulse ? "#fffbd0" : "#ffd35d";
+      g.fillRect(a - d, b - d, 2 * d + 1, 2 * d + 1);
+    }
+  }
+  function portCard() {
+    const f = S.fl,
+      amount = H.mats(0);
+    if (f.harbor && (f.vis_w5x1 || H.zone()?.ocean)) return "";
+    if (f.harbor)
+      return panel(
+        '<div class="heroRow"><b>初めての航海</b><em>真珠の港</em></div>' +
+          "<p>青帆の港の南から出航しよう。海の魔物はLv.14〜21。</p>" +
+          btn("way", "桟橋を案内", "w5x1", true),
+      );
+    const rows = [
+      [!!f.settler0, "森の大工"],
+      [!!f.boss1, "オーガ討伐"],
+      [amount >= 4, "風切り杉 " + amount + "/4"],
+      [S.gold >= 120, "資金 " + Math.min(S.gold, 120) + "/120G"],
+    ];
+    let action = "",
+      help = "";
+    if (!f.settler0) {
+      action = btn("way", "大工を案内", id(0, 2), true);
+      help =
+        "村の西から青帆の港へ。港の北にある大草原を抜けると、風車と花の丘。";
+    } else if (amount < 4) {
+      let sites = [2, 0, 6, 3, 7].map((i) => id(0, i));
+      sites.sort((a, b) => Number(b === MAP) - Number(a === MAP));
+      let area = sites.find((m) => !(f["pick_" + m] > S.steps));
+      if (area) {
+        help = MAPS[area].n + "の光る結晶を調べよう。";
+        action = btn("material", "風切り杉を案内", area, true);
+      } else
+        help =
+          "採取場所が回復するまであと" +
+          Math.min(...sites.map((m) => f["pick_" + m] - S.steps)) +
+          "歩。牧場探検隊も素材を持ち帰るよ。";
+    } else if (!f.boss1) {
+      action = btn("ogre", "オーガを案内", "", true);
+      help = "村の南、草原の先のゴブリンの洞くつでオーガを倒そう。";
+    } else if (S.gold < 120)
+      help =
+        "あと" + (120 - S.gold) + "G。宝箱を探すか、魔物と戦って集めよう。";
+    else {
+      help = "準備が整った！　開拓と交易で造船所を建てよう。";
+      action = button("mv", "造船所を建てに行く", "frontier", true);
+    }
+    return panel(
+      '<div class="heroRow"><b>青帆の港の復興</b><em>' +
+        rows.filter((a) => a[0]).length +
+        ' / 4</em></div><div class="docklist">' +
+        rows
+          .map(
+            ([ok, name]) =>
+              '<span class="' +
+              (ok ? "done" : "") +
+              '">' +
+              (ok ? "✓ " : "◇ ") +
+              name +
+              "</span>",
+          )
+          .join("") +
+        "</div><p>" +
+        help +
+        "</p>" +
+        action +
+        (pin() ? btn("clear", "印を外す") : ""),
+    );
+  }
+  function material(m) {
+    let e = NPC[m]?.find((e) => e.job === "supply");
+    if (!e || H.blocked(m)) return;
+    if (S.fl["pick_" + m] > S.steps) {
+      warn("ここで再び採れるまであと" + (S.fl["pick_" + m] - S.steps) + "歩。");
+      return;
+    }
+    setPin(m, e.x, e.y);
+  }
+  function arrived(e) {
+    if (pin() !== MAP) return;
+    let f = S.fl;
+    if (f.pinx >= 0 ? f.pinx !== e.x || f.piny !== e.y : e.job !== "rescue")
+      return;
+    f.pin = "";
+    f.pinx = f.piny = -1;
+    fieldGuide.key = null;
+  }
+
   const palette = [
     "#457051",
     "#877241",
@@ -280,6 +464,24 @@
         }
       }),
     );
+    if (pin() && S.guide !== false) {
+      let path = course();
+      if (path.length) {
+        g.save();
+        g.beginPath();
+        g.moveTo(l + u * (P.x + 0.5), t + u * (P.y + 0.5));
+        for (let a of path) g.lineTo(l + u * (a.x + 0.5), t + u * (a.y + 0.5));
+        g.lineJoin = "round";
+        g.lineCap = "round";
+        g.strokeStyle = "#35223e";
+        g.lineWidth = 6;
+        g.stroke();
+        g.strokeStyle = "#ffe178";
+        g.lineWidth = 3;
+        g.stroke();
+        g.restore();
+      }
+    }
     let mark = (p, c) => marker(g, l + u * (p.x + 0.5), t + u * (p.y + 0.5), c);
     for (let w of WARP[MAP] || [])
       if (!["falls", "rock", "seal"].includes(w.kind) || known(w.to))
@@ -292,7 +494,9 @@
           (S.fl.treasure && r === 5))
       )
         mark(e, "#ffa859");
-      if (e.t === "voyager" && e.job !== "supply") mark(e, "#efa9fd");
+      if (e.job === "supply" && !(S.fl["pick_" + MAP] > S.steps))
+        mark(e, "#8aff83");
+      else if (e.t === "voyager" && e.job !== "supply") mark(e, "#efa9fd");
     }
     let p = nextGate();
     if (p) mark(p, "#ffe65b");
@@ -410,7 +614,7 @@
         btn("zoom", "全体", 0) +
         '</div><canvas width="1120" height="708" id="chart" aria-label="旅の地図"></canvas><small>' +
         (local
-          ? "白は出口、紫は人物、橙は宝箱。歩ける位置をタップして目印を設定。"
+          ? "白は出口、紫は人物、緑は開拓素材、橙は宝箱。タップで目印を設定。"
           : "大陸をタップして選択。２本指で拡大、ドラッグで移動。") +
         "</small><p>◆ " +
         MAPS[MAP].n +
@@ -468,7 +672,16 @@
         z.worker +
         (f["settler" + r] ? " 救出済" : " 捜索中") +
         "</p>" +
-        btn("branch", "開拓と交易", r),
+        btn("branch", "開拓と交易", r) +
+        (here?.r === r && NPC[MAP].some((e) => e.job === "supply")
+          ? btn(
+              "material",
+              z.material + "を案内",
+              MAP,
+              true,
+              S.fl["pick_" + MAP] > S.steps,
+            )
+          : ""),
     );
     let places = Object.keys(MAPS).filter(
       (m) =>
@@ -529,6 +742,12 @@
       case "classic":
         drawAtlas();
         break;
+      case "ogre":
+        if (!S.fl.boss1) setPin("cave1", BOSS.cave1.x, BOSS.cave1.y);
+        break;
+      case "material":
+        material(i);
+        break;
       case "way":
         if (Object.hasOwn(MAPS, i) && !H.blocked(i)) setPin(i);
         break;
@@ -549,5 +768,5 @@
     }
     return true;
   });
-  Object.assign(H, { atlas, targetRoute });
+  Object.assign(H, { atlas, targetRoute, course, trail, portCard, arrived });
 })(Horizon);

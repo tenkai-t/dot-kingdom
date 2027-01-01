@@ -250,6 +250,7 @@
         let n = H.weather() ? 4 : 3;
         take(r, n);
         f[key] = S.steps + 90;
+        H.arrived(e);
         save();
         jin([74, 78, 81]);
         return tell(
@@ -332,6 +333,7 @@
       }
       case "rescue":
         f["settler" + r] = 1;
+        H.arrived(e);
         take(r, 2);
         save();
         jin([67, 72, 76, 79]);

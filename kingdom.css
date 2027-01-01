@@ -871,6 +871,9 @@ body.big #commandBar button {
 .combat #voy{display:none}
 #b1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #b2,#goal,#voy{flex-shrink:0}
+.docklist {margin:8px 0;display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.docklist span {color:#d7e3ff;background:#0c1b3987;border:1px solid #425c80;border-radius:6px;font-size:clamp(11px,3.2vw,14px);padding:7px;text-align:center}
+.docklist .done {color:#acf9c5;background:#103a40;border-color:#357769}
 #chart{display:block;margin:7px 0;width:100%;height:auto;touch-action:none;cursor:grab;image-rendering:auto;border-radius:5px;box-shadow:0 3px 8px #10142788}
 .chartbar{display:flex;justify-content:space-between;gap:3px;margin-top:8px}
 #ov .chartbar .btn{padding:7px 3px;flex:1;min-width:0;margin:0;font-size:clamp(11px,3vw,15px);white-space:nowrap}
