@@ -302,6 +302,7 @@
         }
     let xx = v.cx * 32 + 16,
       yy = v.cy * 32;
+    H.details(g, v, x, y, q, n);
     if (v.quay) drawQuay(g, xx, v.quay * 32, v.r, n, q);
     if (r === 0 && i === 2) {
       g.save();
@@ -496,7 +497,10 @@
         else stamp(g, w.kind === "rock" ? 4 : 12, x, y + 7, 18);
         sparkle(g, x, y - 7, "#ffed86", 2);
       } else {
-        if (w.kind !== "sea") {
+        if (
+          w.kind !== "sea" &&
+          !(H.flies() && A(P.fx - w.x) < 1.6 && A(P.fy - w.y) < 3.3)
+        ) {
           B(g, "#311e37", x - 7, y - 5, 14, 10);
           for (let l = 0; l < 3; l++)
             B(g, "#deb577", x - 6 + l, y - 4 + l * 3, 12 - l * 2, 2);
@@ -511,21 +515,17 @@
           );
           continue;
         }
-        if (w.kind === "bridge" && !S.fl["road" + v.r])
+        if (
+          ["bridge", "crossing"].includes(w.kind) &&
+          !S.fl["road" + H.zone(w.to).r]
+        )
           stamp(g, 4, x, y + 7, 18);
-        label(
-          g,
-          MAPS[w.to].n,
-          x,
-          y,
-          H.lock(w) ? "#ffaf98" : "#ffe09e",
-          {
-            vertical:
-              w.kind === "port" || w.y === 0 || w.y === MAPS[MAP].g.length - 1,
-            px: P.fx * 16 + 8 - cx,
-            py: P.fy * 16 + 8 - cy,
-          },
-        );
+        label(g, MAPS[w.to].n, x, y, H.lock(w) ? "#ffaf98" : "#ffe09e", {
+          vertical:
+            w.kind === "port" || w.y === 0 || w.y === MAPS[MAP].g.length - 1,
+          px: P.fx * 16 + 8 - cx,
+          py: P.fy * 16 + 8 - cy,
+        });
       }
     }
   }
@@ -551,13 +551,18 @@
         sparkle(g, x, y - 16 - R(sin(t / 240)), "#fffba8", 3);
     }
     if (
+      (e.job === "keeper" && !f["offering" + r]) ||
       e.job === "rescue" ||
       (e.job === "rune" && !f["rune" + r]) ||
       (e.job === "dock" && !f.harbor)
     )
       label(g, "！", x, y - 23);
     if (A(P.x - e.x) + A(P.y - e.y) < 3)
-      label(g, e.n, x, y - (e.job === "giant" ? 37 : 24));
+      label(g, e.n, x, y - (e.job === "giant" ? 19 : 6), "#ffe1a0", {
+        px: P.fx * 16 + 8 - cx,
+        py: P.fy * 16 + 8 - cy,
+        vertical: false,
+      });
     return true;
   }
   H.layers.push((g, L, cx, cy, t) => {
@@ -581,6 +586,7 @@
         let a = q * (k === 2 ? 0.58 : 0.27) + k * 3.5 + v.r,
           y = v.cy + [2, -1, -1, 1][k],
           x = v.cx + sin(a) * (v.cx - 4);
+        if (v.border && x > 22 && x < 26 && y !== v.cy + 1) return;
         if (A(P.fx - x) + A(P.fy - y) < 0.85) return;
         L.push({
           y: y * 16,

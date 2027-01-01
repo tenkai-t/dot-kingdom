@@ -243,6 +243,7 @@ const Horizon = (() => {
       [34, 32],
       [28, 26],
       [64, 54],
+      [36, 26],
     ];
   function build(region, i) {
     let { r } = region,
@@ -253,7 +254,7 @@ const Horizon = (() => {
       q = KingdomArt.seed(32181 + 411 * r + 23 * i),
       roll = (n) => F(q() * n);
     let cave = [3, 5, 7, 8, 9, 10].includes(i),
-      town = i === 1 || i === 4,
+      town = i === 1 || i === 4 || i === 12,
       ocean = i === 11,
       wall = cave || ocean ? "#" : "TCo#KTT#"[r],
       floor = cave ? "m" : ".sIme..e"[r];
@@ -582,7 +583,18 @@ const Horizon = (() => {
         i === 1 ? "港の案内役" : "支部の世話役",
         { job: i === 1 ? "dock" : "branch" },
       );
-      node(w - 6, cy + 8, K.farmer, "talk", "旅の商人", { text: [z.rumor] });
+      node(w - 6, cy + 8, K.farmer, "talk", "旅の商人", {
+        text: [v.border?.rumor || z.rumor],
+      });
+      if (v.border)
+        node(
+          20,
+          cy + 2,
+          [K.cook, K.dancer, K.santa, K.blacksmith, K.miko][r],
+          "voyager",
+          "橋守の依頼",
+          { job: "keeper" },
+        );
     } else {
       let lo =
         lev[r] + [0, 0, 1, 3, 0, 2, 4, 5, 5, 7, 8][i] * (r === 7 ? 2 : 1);
@@ -674,6 +686,42 @@ const Horizon = (() => {
         });
       if (![3, 4, 7].includes(r)) FISH[m] = r === 1 ? FISH.desert : FISH.field1;
     }
+  }
+  // Border towns sit on new branches. Existing town exits use border walls
+  // within already walkable survey sectors, so previous sector IDs stay valid.
+  const crossings = [
+    [
+      "水車の宿場ルッカ",
+      "西の森から運んだ材木で水車を組んだよ。東の橋はサハリアへ。",
+    ],
+    [
+      "月砂の織物市",
+      "昼に砂を払って、夜の涼しいうちに布を織るんだ。東は雪の国。",
+    ],
+    [
+      "白樺の湯宿",
+      "温かい湯を水路に流すから、雪の日でも水車が回るんだ。東は火の国だよ。",
+    ],
+    [
+      "熔岩の鍛冶町",
+      "浮遊鉱石は赤熱の火山にあるよ。東へ渡るなら魔族の砦に気をつけて。",
+    ],
+    ["月影の呪われた村", "魔王の呪いが解けたら、橋の先に星の道が戻るんだ。"],
+  ];
+  for (let [r, [name, rumor]] of crossings.entries()) {
+    let region = regions[r],
+      next = r === 4 ? 7 : r + 1;
+    region.names[12] = name;
+    let v = build(region, 12);
+    v.border = { next, rumor };
+    for (let y = 1; y < v.h - 1; y++)
+      v.rect(23, y, 3, 1, y === v.cy || y === v.cy + 1 ? "p" : "~");
+    const town = get(r, 4),
+      dest = get(next, 4);
+    link([town.m, 25, 11, 24, 11], v.gate("w"), "crossing");
+    link(v.gate("e"), [dest.m, 13, 21, 13, 20], "border");
+    WARP[dest.m].at(-1).kind = "crossing";
+    FISH[v.m] = r === 1 ? FISH.desert : FISH.field1;
   }
   for (let v of Object.values(zones)) populate(v);
   // Extend the view south of the original quay. No walkable cells or event IDs move.

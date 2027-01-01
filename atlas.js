@@ -58,6 +58,7 @@
       warn("まだ通れる道がありません。封印や乗り物の条件を確認しよう。");
       return;
     }
+    f.sightPin = "";
     save();
     cl2();
     resetInput();
@@ -302,7 +303,10 @@
     g.restore();
     pos.forEach(([x, y], i) => {
       let visit =
-          known(id(i, 1)) || known(id(i, 0)) || regionOf(MAP) === i || i === 0,
+          regions[i].names.some((_, j) => known(id(i, j))) ||
+          known(id(i, 12)) ||
+          regionOf(MAP) === i ||
+          i === 0,
         rx = [74, 80, 74, 63, 62, 62, 64, 68][i],
         ry = [52, 53, 39, 45, 48, 43, 35, 37][i];
       for (let d of [7, 4, 2, 0, -6]) {
@@ -315,8 +319,8 @@
                 ? "#e6cd94"
                 : !visit
                   ? d === 0
-                    ? "#557784"
-                    : "#78929a"
+                    ? "#896749"
+                    : "#c6ab74"
                   : d === 0
                     ? palette[i]
                     : tint[i];
@@ -360,7 +364,13 @@
         }
         H.sprite(g, H.emblems[i], x, y + 10, 52);
       } else {
-        g.fillStyle = "#cedddd";
+        // The unexplored coastline reads as a faded, ink-hatched chart.
+        g.fillStyle = "#855f385e";
+        for (let k = -4; k <= 4; k++)
+          for (let j = -3; j <= 3; j++)
+            if (k * k + j * j < 16)
+              g.fillRect(x + (k * rx) / 6 + j * 1.5, y + (j * ry) / 6, 3, 1);
+        g.fillStyle = "#50331e";
         g.textAlign = "center";
         g.font = "bold 23px serif";
         g.fillText("？", x, y);
@@ -631,6 +641,7 @@
             "</span> " +
             btn("clear", "印を外す")
           : "") +
+        H.awardsButton() +
         btn("classic", "従来の地図") +
         button("mv", "旅支度", "travel"),
     );
@@ -673,6 +684,15 @@
         (f["settler" + r] ? " 救出済" : " 捜索中") +
         "</p>" +
         btn("branch", "開拓と交易", r) +
+        (r < 5
+          ? btn(
+              "way",
+              f["road" + r] ? "国境の町へ" : "橋の修復で国境へ",
+              id(r, 12),
+              false,
+              !f["road" + r] || !!H.blocked(id(r, 12)),
+            )
+          : "") +
         (here?.r === r && NPC[MAP].some((e) => e.job === "supply")
           ? btn(
               "material",
@@ -687,7 +707,10 @@
       (m) =>
         regionOf(m) === r &&
         (known(m) ||
-          (zone(m) && [0, 1, 2, 4].includes(zone(m).i) && !H.blocked(m))),
+          (zone(m) &&
+            ([0, 1, 2, 4].includes(zone(m).i) ||
+              (zone(m).border && f["road" + r])) &&
+            !H.blocked(m))),
     );
     let rows = places
       .map((m) => {
@@ -696,6 +719,7 @@
         return (
           '<div class="portrow"><div><b>' +
           (MAP === m ? "◆ " : "") +
+          (v?.quay ? "⚓ " : v?.town ? "町・" : v?.cave ? "洞・" : "") +
           MAPS[m].n +
           "</b><br><small>" +
           (known(m) ? Journal.report(m) : "未訪問") +
@@ -703,10 +727,7 @@
             ? "<br>Lv." +
               e.lv.join("〜") +
               "　" +
-              e.pool
-                .slice(0, 3)
-                .map((k) => CH[K[k]].n)
-                .join("・")
+              e.pool.map((k) => CH[K[k]].n).join("・")
             : "") +
           "</small></div><div>" +
           btn("way", "案内", m, false, !!H.blocked(m) || m === "pasture") +
@@ -727,6 +748,7 @@
         detail +
         treasure +
         info +
+        H.survey(r) +
         panel(rows || "この地域にはまだ足を踏み入れていません。") +
         panel(
           "<b>訪れた町へワープ</b><p>" +
@@ -768,5 +790,13 @@
     }
     return true;
   });
-  Object.assign(H, { atlas, targetRoute, course, trail, portCard, arrived });
+  Object.assign(H, {
+    markSite: setPin,
+    atlas,
+    targetRoute,
+    course,
+    trail,
+    portCard,
+    arrived,
+  });
 })(Horizon);

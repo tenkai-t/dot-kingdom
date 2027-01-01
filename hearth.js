@@ -179,11 +179,15 @@ const Hearth = (() => {
     if (MAP !== "capital") return MAPS[MAP].n;
     let [dx, dy] = DIR[P.d],
       s = door(P.x + dx, P.y + dy);
+    const place=Horizon.workshop(P.x+dx,P.y+dy);
+    if(place)return place;
     if (s) return lv() >= s[3] ? s[4] : "建設予定 Lv." + s[3];
     return MAPS[MAP].n;
   }
   function near(x, y) {
     if (MAP !== "capital") return null;
+    const work=Horizon.workshop(x,y);
+    if(work)return ()=>{resetInput();if(work==="王立飛空艇発着場" && S.fl.airship) navigate("travel");else navigate("frontier")};
     const j = sites.findIndex(
       ([a, b]) => Math.abs(x - a) <= 1 && y >= b - 2 && y <= b,
     );
@@ -287,6 +291,7 @@ const Hearth = (() => {
       }
     }
     for (let x of [288, 448]) {
+      if ((x===288 && S.fl.settler0)||(x===448 && (S.fl.settler3||S.fl.airship)))continue;
       box(g, "#3021374a", x - 33, 474, 66, 8);
       if (l >= 3) {
         stamp(g, x < 350 ? 8 : 5, x, 481, 78, 70);
@@ -326,6 +331,7 @@ const Hearth = (() => {
       return;
     }
     if (m !== "capital") return;
+    Horizon.workshopArt(g,q);
     if (l >= 3) {
       for (let j = 0; j < 2; j++) {
         let x = 332 + sin(q * 0.0016 + j * PI) * 35;
@@ -394,7 +400,7 @@ const Hearth = (() => {
     }
   }
   function key() {
-    return [lv(), ...projects.map((_, i) => +built(i))].join("");
+    return [lv(), ...projects.map((_, i) => +built(i)), +!!S.fl.settler0,+!!S.fl.settler3,+!!S.fl.airship].join("");
   }
   return {
     ground,

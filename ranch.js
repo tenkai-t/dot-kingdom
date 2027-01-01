@@ -458,6 +458,7 @@ const Ranch = (() => {
             .map((p) => "<br>◆ " + p.n + " ／ " + NM(p.a === c ? p.id : p.a))
             .join("")}</p>`,
         ) +
+        Horizon.parkPanel(c) +
         evoList(c) +
         Horizon.petInfo(c),
     );
@@ -610,7 +611,7 @@ const Ranch = (() => {
     ) {
       S.gold -= 20 + 2 * d.lv;
       d.lessonAt = S.steps;
-      let xp = Math.ceil(expNeed(d.lv) * (Hearth.built(2) ? 0.45 : 0.3));
+      let xp = Math.ceil(expNeed(d.lv) * ((Hearth.built(2) ? 0.45 : 0.3)+(S.fl.dojopark?0.1:0)));
       let dead = d.hp <= 0;
       addExp(c, xp, 1);
       if (dead) d.hp = 0;

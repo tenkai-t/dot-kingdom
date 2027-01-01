@@ -59,7 +59,7 @@
       3,
       5,
       560,
-      "山や水辺を越えて飛行。旅支度から天空の造船街へ。",
+      "赤熱の火山で技師を助け、光る結晶から浮遊鉱石を採取。完成後は山や海を越え、天空の造船街へ。",
       "飛空艇技師の救出と氷の雪女討伐",
       (f) => f.settler3 && f.boss3,
     ],
@@ -84,6 +84,25 @@
       (f) => f.settler7,
     ],
   ];
+  projects.push(
+    [
+      "playyard",
+      "牧場の遊び場",
+      0,
+      3,
+      90,
+      "ボール遊びでなつき度＋5。30歩ごとに遊べる。",
+    ],
+    [
+      "dojopark",
+      "牧場の障害物コース",
+      2,
+      3,
+      210,
+      "訓練で得る経験値に、次のレベルまでの必要経験値の10％を加算。",
+    ],
+  );
+  const localProject = (p) => /^(road|branch)/.test(p[0]);
   for (let { r, name, names, worker } of regions) {
     projects.push([
       "road" + r,
@@ -91,7 +110,17 @@
       r,
       2,
       45 + 45 * r,
-      names[1] + "から" + names[4] + "へ直行できる。",
+      names[1] +
+        "から" +
+        names[4] +
+        "へ直行できる。" +
+        (r < 5
+          ? "さらに" +
+            names[4] +
+            "の東に国境の町が開き、" +
+            regions[get(r, 12).border.next].name +
+            "への道がつながる。本編の封印は有効。"
+          : ""),
     ]);
     projects.push([
       "branch" + r,
@@ -134,7 +163,9 @@
     const f = S.fl,
       z = regions[r],
       b = branches(),
-      a = projects.filter((p, i) => (tab ? i >= 8 && p[2] === r : i < 8));
+      a = projects.filter((p) =>
+        tab ? localProject(p) && p[2] === r : !localProject(p),
+      );
     let top = panel(
       '<div class="heroRow"><b>王国開拓　支部 ' +
         b.length +
@@ -215,7 +246,30 @@
         );
       })
       .join("");
-    ov(mhead() + top + reg + cargo + list);
+    const travelLinks = tab
+      ? ""
+      : panel(
+          "<b>王都の工房</b><p>造船所　" +
+            (f.settler0
+              ? f.harbor
+                ? "帆船が完成"
+                : "大工が着任"
+              : "森の大工を救出しよう") +
+            " ／ 発着場　" +
+            (f.airship
+              ? "完成"
+              : f.settler3
+                ? "工事中"
+                : "技師を待っています") +
+            "</p>" +
+            (f.settler0 || f.settler3
+              ? button("hg", "星灯りの広場へ", "capital", false, !Hearth.open())
+              : "") +
+            (!f.airship && f.boss3
+              ? btn("way", "赤熱の火山を案内", id(3, 2))
+              : ""),
+        );
+    ov(mhead() + top + reg + cargo + travelLinks + list);
   }
   function advance() {
     let f = S.fl;
@@ -281,10 +335,43 @@
           g.fillRect(x + dx + 1, y - 22, 8, 5);
           g.fillRect(x + dx + 9, y - 21 + Math.round(Math.sin(q * 5)), 5, 5);
         }
-        FieldArt.draw(g, K.cowboy, x + Math.sin(q * 0.34) * 42, y + 44, t, {
-          moving: true,
-          d: Math.cos(q * 0.34) > 0 ? "r" : "l",
-        });
+        // Each new trade link adds a traveller to the market circuit.
+        const routes = branches(),
+          count = S.fl.lite ? 1 : Math.min(4, routes.length);
+        for (let j = 0; j < count; j++) {
+          const turn = q * (0.23 + j * 0.019) + j * 4.45 + v.r;
+          const tx = v.cx + Math.sin(turn) * (v.cx - 4),
+            ty = v.cy + (j % 2);
+          const ax = tx * 16 + 8 - cx,
+            ay = ty * 16 + 16 - cy;
+          if (
+            ax < -18 ||
+            ax > 210 ||
+            ay < 0 ||
+            ay > 250 ||
+            Math.abs(tx - P.fx) + Math.abs(ty - P.fy) < 1.05
+          )
+            continue;
+          const c = [
+            K.cowboy,
+            K.dancer,
+            K.dwarf,
+            K.explorer,
+            K.miko,
+            K.captain,
+            K.pilot,
+            K.bard,
+          ][routes[j].r];
+          L.push({
+            y: ty * 16,
+            f: () =>
+              FieldArt.draw(g, c, ax, ay, t, {
+                moving: !S.quiet,
+                d: Math.cos(turn) > 0 ? "r" : "l",
+                seed: j + 7,
+              }),
+          });
+        }
       }
     }
     if (MAP === "capital")
@@ -337,7 +424,8 @@
         25 * harmony(c, r) -
         15 * (S.fl.paddock === r) -
         10 * !!Ranch.form(c) -
-        10 * !!S.fl.settler2,
+        10 * !!S.fl.settler2 -
+        10 * (r === 2 && S.fl.snowPark && harmony(c, 2) ? 1 : 0),
     );
   const candidates = () =>
     S.res.filter(
@@ -415,7 +503,14 @@
                   "</p>"),
           );
     let past = panel(
-      "<b>放牧場の環境</b><p>大陸の町や野外に到達すると選べます。同じ地域への探検が15歩短縮。現地の仲間を優先して放牧します。</p>" +
+      "<b>放牧場の環境</b><p>町や野外へ着くと開放。同じ地域への探検が15歩短縮。地元の仲間を優先して放牧します。</p><p>" +
+        (f.snowPark
+          ? "雪原が誕生！ 雪国の仲間の探検がさらに10歩短縮。"
+          : "雪国の仲間を迎えると小さな雪原ができます。") +
+        "</p>" +
+        (!f.playyard || !f.dojopark
+          ? btn("builds", "遊び場と訓練コースを造る")
+          : "") +
         habitats
           .map((s, i) =>
             btn(
@@ -423,7 +518,7 @@
               s,
               i,
               (f.paddock || 0) === i,
-              i !== 0 && !available(i),
+              i !== 0 && !available(i) && !(i === 2 && f.snowPark),
             ),
           )
           .join(""),
@@ -494,14 +589,22 @@
     let r = S.fl.paddock || 0,
       q = S.quiet ? 0 : t * 0.001;
     g.save();
+    H.parkArt(g, q);
     for (let i = 0; i < 6; i++) {
       let x = i % 2 === 0 ? 132 : 469,
         y = [207, 207, 302, 302, 428, 428][i];
-      g.fillStyle = tones[r] + "88";
+      g.fillStyle =
+        r === 2 || (i === 0 && S.fl.snowPark) ? "#9fd9f832" : tones[r] + "88";
       g.beginPath();
       g.ellipse(x, y + 6, 65, 14, 0, 0, 7);
       g.fill();
-      H.sprite(g, [8, 11, 9, 3, 10, 11, 7, 5][r], i % 2 ? 552 : 52, y + 4, 54);
+      H.sprite(
+        g,
+        [8, 11, 9, 3, 10, 11, 7, 5][S.fl.snowPark && i === 0 ? 2 : r],
+        i % 2 ? 552 : 52,
+        y + 4,
+        54,
+      );
       g.fillStyle = tones[r];
       for (let j = 0; j < 6; j++)
         g.fillRect(
@@ -529,7 +632,11 @@
         safari("", k);
         break;
       case "habitat":
-        if (k === 0 || available(k)) {
+        if (
+          k === 0 ||
+          (regions[k] && available(k)) ||
+          (k === 2 && f.snowPark)
+        ) {
           f.paddock = k;
           f.herd_page = 0;
           save();

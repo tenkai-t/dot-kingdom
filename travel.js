@@ -3,28 +3,69 @@
   const { zone, btn, id, land } = H,
     open = (v = zone()) => v && !v.town && !v.ocean && !v.cave;
   const ride = () =>
-    zone()?.ocean ? "ship" : S.fl.rideMap === MAP ? S.fl.ride : "";
+    S.fl.rideMap === MAP && S.fl.ride ? S.fl.ride : zone()?.ocean ? "ship" : "";
   const flies = () => ["air", "wing"].includes(ride());
+  const readyBird = (c) =>
+    S.inst[c] &&
+    [K.dragon, K.pegasus, K.tenshi].includes(SP(c)) &&
+    Ranch.bond(c) >= 50 &&
+    Ranch.form(c) &&
+    c !== S.fl.scout;
   const flyer = () =>
-    Ranch.pets().find(
-      (c) =>
-        [K.dragon, K.pegasus, K.tenshi].includes(SP(c)) &&
-        Ranch.bond(c) >= 50 &&
-        Ranch.form(c) &&
-        c !== S.fl.scout,
-    );
+    readyBird(S.fl.mountId) ? S.fl.mountId : Ranch.pets().find(readyBird);
+  const ability = (c) =>
+    SP(c) === K.dragon
+      ? "鉱石と素材を照らす"
+      : SP(c) === K.pegasus
+        ? "速さ2.15倍"
+        : "飛行20歩で全員のMP＋1";
+  const riding = (c) => ride() === "wing" && SP(flyer()) === c;
+  let descent;
+  function flightStep() {
+    if (!riding(K.tenshi)) return;
+    S.fl.flightSteps = ((S.fl.flightSteps || 0) + 1) % 20;
+    if (!S.fl.flightSteps) {
+      for (let c of S.party)
+        if (D(c).hp > 0) D(c).mp = Math.min(cst(c).mmp, D(c).mp + 1);
+      celebrate("天使の羽音　MP＋1");
+    }
+  }
+  H.layers.push((g, L, cx, cy, t) => {
+    if (!riding(K.dragon)) return;
+    const points = [
+      ...(GATH[MAP] || []).filter((e) => e.kind !== "herb"),
+      ...(NPC[MAP] || []).filter(
+        (e) => e.job === "supply" && !(S.fl["pick_" + MAP] > S.steps),
+      ),
+    ];
+    for (const e of points) {
+      const x = e.x * 16 + 8 - cx,
+        y = e.y * 16 + 9 - cy;
+      if (x < 0 || y < 0 || x > 192 || y > 224) continue;
+      g.save();
+      g.strokeStyle = "#ffdf57";
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.ellipse(x, y, 9 + (S.quiet ? 0 : Math.cos(t * 0.005)), 6, 0, 0, 6.29);
+      g.stroke();
+      g.restore();
+    }
+  });
   const pass = (x, y) =>
     land(x, y) ||
     (flies() &&
-      open() &&
+      (open() || (zone()?.ocean && ride() === "air")) &&
       x > 0 &&
       y > 0 &&
       x < zone().w - 1 &&
       y < zone().h - 1);
   const speed = () =>
-    ({ horse: 1.55, air: 1.9, wing: 1.75, ship: S.fl.sails ? 1.8 : 1.3 })[
-      ride()
-    ] || 1;
+    ({
+      horse: 1.8,
+      air: 1.9,
+      wing: riding(K.pegasus) ? 2.15 : 1.75,
+      ship: S.fl.sails ? 1.8 : 1.3,
+    })[ride()] || 1;
   let last = 0;
   function park() {
     S.fl.ride = "";
@@ -34,6 +75,7 @@
   H.visits.push((m) => {
     if (S?.fl && m !== S.fl.rideMap && S.fl.ride) park();
     last = 0;
+    descent = null;
   });
   function restore() {
     let v = zone();
@@ -43,7 +85,7 @@
       return;
     }
     if (
-      !open() ||
+      (!open() && !(v.ocean && ride() === "air")) ||
       (ride() === "wing" && !flyer()) ||
       (ride() === "air" && !S.fl.airship)
     )
@@ -56,15 +98,26 @@
     }
   }
   function mount(g, L, cx, cy, t) {
-    let kind = ride();
+    let landing =
+      descent &&
+      performance.now() - descent.at < 400 &&
+      descent.x === P.x &&
+      descent.y === P.y;
+    let kind = landing ? descent.kind : ride();
     if (!kind || !H.ready()) return false;
-    let air = flies(),
+    let air = landing || flies(),
       x = Math.round(P.fx * 16 + 8 - cx),
       y = Math.round(P.fy * 16 + 16 - cy);
     L.push({
       y: air ? 1e6 : P.fy * 16,
       f: () => {
-        let h = air ? Math.min(1, (performance.now() - last) / 420) * 11 : 0;
+        let h = air ? 11 : 0;
+        if (air && !S.quiet) {
+          let p = landing
+            ? Math.max(0, 1 - (performance.now() - descent.at) / 400)
+            : Math.min(1, (performance.now() - last) / 420);
+          h *= p * p * (3 - 2 * p);
+        }
         let q = t * 0.006,
           b = Math.round(
             -h +
@@ -77,7 +130,7 @@
         if (air) {
           g.fillStyle = "#14132662";
           g.beginPath();
-          g.ellipse(0, -3, 12, 4, 0, 0, 7);
+          g.ellipse(0, -3, 13 - h * 0.25, 4, 0, 0, 7);
           g.fill();
         }
         g.translate(0, b);
@@ -96,6 +149,13 @@
           let n = kind === "air" ? 14 : kind === "horse" ? 12 : 13,
             w = kind === "air" ? 37 : kind === "ship" ? 32 : 23;
           H.sprite(g, n, 0, 2, w, w * 0.95);
+          if (kind === "air" && !S.quiet) {
+            g.fillStyle = "#fff8d8";
+            let blade = Math.round(5 * Math.sin(t * 0.036));
+            g.fillRect(-15, -12 - Math.abs(blade), 2, 2 * Math.abs(blade) + 1);
+            g.fillStyle = "#bae6ff";
+            g.fillRect(-21, -13, 3, 1);
+          }
           if (kind === "ship") {
             g.fillStyle = ["#fff7cd", "#f05252", "#44e7de", "#ffcf35"][
               S.fl.flag || 0
@@ -144,6 +204,17 @@
         button("mv", "牧場探検隊", "safari"),
     );
     a += H.portCard();
+    if (ship && f.airship)
+      a += panel(
+        "<b>海上飛行</b><p>飛空艇なら浅瀬や島の上を通れます。海面で船に戻れます。</p>" +
+          btn(
+            "ride",
+            flies() ? "船に着陸" : "甲板から離陸",
+            flies() ? "" : "air",
+            true,
+            flies() && !land(P.x, P.y),
+          ),
+      );
     if (ship)
       a += panel(
         "<b>蒼海航路　東西 " +
@@ -180,7 +251,7 @@
           "</p>" +
           btn(
             "ride",
-            f.stable ? "馬で駆ける" : "牧場で厩舎を建てよう",
+            f.stable ? "馬で駆ける 1.8倍" : "牧場で厩舎を建てよう",
             "horse",
             false,
             !f.stable || !open() || flies(),
@@ -194,9 +265,7 @@
           ) +
           btn(
             "ride",
-            bird
-              ? Ranch.name(bird) + "で飛ぶ"
-              : "竜・ペガサス・天使を進化＋なかよし50",
+            bird ? NM(bird) + "で飛ぶ" : "竜・ペガサス・天使を進化＋なかよし50",
             "wing",
             false,
             !open() || !bird,
@@ -206,9 +275,22 @@
             ? "港の南から出航できます。"
             : "港を復興すると船が使えます。") +
           "</p>" +
+          (f.harbor && WARPOK[MAP] && !flies() && MAP !== id(0, 1)
+            ? btn("homeport", "船を青帆の港に呼んで戻る")
+            : "") +
           (f.airship
             ? btn("sky", "天空の造船街へ飛ぶ", "", true, !WARPOK[MAP])
             : ""),
+      );
+    if (bird && !ship)
+      a += panel(
+        "<b>空の相棒</b><p>選んだ仲間の能力が飛行中に働きます。</p>" +
+          Ranch.pets()
+            .filter(readyBird)
+            .map((c) =>
+              btn("bird", NM(c) + "　" + ability(c), c, c === bird, flies()),
+            )
+            .join(""),
       );
     a += panel(
       "<b>野営と表示</b><p>90歩ごとに朝・昼・夕・夜が移ります。野営は時間だけが進みます。</p>" +
@@ -224,6 +306,10 @@
   }
   function barrier(w) {
     let v = zone(w.to);
+    if (w.kind === "crossing" && !S.fl["road" + v.r])
+      return (
+        "「開拓と交易」→「地方と交易」で" + v.region.name + "の橋を直そう。"
+      );
     if (w.kind === "bridge" && !S.fl["road" + v.r])
       return "橋が落ちている。開拓と交易で修復しよう。北の原野を通って迂回もできる。";
     if (w.kind === "seal" && (!S.fl["rune" + v.r] || !S.fl["slain" + v.r]))
@@ -243,11 +329,24 @@
   H.handlers.push((a, i) => {
     let f = S.fl;
     switch (a) {
+      case "bird":
+        if (!flies() && readyBird(+i) && Ranch.pets().includes(+i))
+          f.mountId = +i;
+        break;
+      case "homeport":
+        if (f.harbor && WARPOK[MAP] && !flies() && !zone()?.ocean) {
+          cl2();
+          resetInput();
+          setMap(id(0, 1), 13, 19, "d");
+          save();
+          celebrate("青帆の港に船が着いた！");
+        }
+        return true;
       case "ride":
         if (!land(P.x, P.y) && (!i || i === "horse")) return true;
         if (
           i &&
-          (!open() ||
+          ((!open() && !(zone()?.ocean && i === "air")) ||
             !(
               (i === "horse" && f.stable) ||
               (i === "air" && f.airship) ||
@@ -255,6 +354,10 @@
             ))
         )
           return true;
+        descent =
+          flies() && !i && !S.quiet
+            ? { at: performance.now(), kind: ride(), x: P.x, y: P.y }
+            : null;
         park();
         last = performance.now();
         f.ride = i;
@@ -305,6 +408,7 @@
   });
   Object.assign(H, {
     restore,
+    flightStep,
     pass,
     ride,
     speed,

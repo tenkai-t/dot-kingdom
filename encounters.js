@@ -18,7 +18,8 @@
     let v = H.zone(),
       z = MAPS[MAP].enc;
     if (!z || !visible()) return [];
-    let key = MAP + "-" + F(S.steps / 160) + "-" + H.light();
+    let key =
+      MAP + "-" + F(S.steps / 160) + "-" + H.light() + "-" + H.weather();
     if (key === active) return mobs;
     active = key;
     mobs = [];
@@ -79,6 +80,8 @@
                 "oni",
               ][r]
             : species;
+      // The featured animal visits this region at its observation time.
+      if (ix === 0 && H.activeSight(v)) species = H.activeSight(v).key;
       let sh = +(!pirate && rand() < 1 / (rare ? 64 : 512));
       mobs.push({
         x,
@@ -97,7 +100,14 @@
   }
   const at = (x, y) => populate().find((m) => m.x === x && m.y === y);
   function engage(m) {
-    if (BT || MSG || mode !== "field" || H.flies()) return;
+    if (
+      BT ||
+      MSG ||
+      mode !== "field" ||
+      H.flies() ||
+      S.steps - (S.fl.wildAt ?? -10) < 7
+    )
+      return;
     let z = MAPS[MAP].enc,
       party = makeEnc(z);
     if (m.pack && party.length < 2 && avgLv() > 2)
@@ -133,8 +143,12 @@
   }
   function step(z) {
     H.advance?.();
+    H.observe();
     if (!z) return false;
-    if (H.flies()) return true;
+    if (H.flies()) {
+      H.flightStep();
+      return true;
+    }
     if (!visible()) return false;
     let enemies = populate(),
       safe = S.steps - (S.fl.wildAt ?? -10) < 7,
@@ -244,6 +258,41 @@
     let tell = (...a) => say(a, e.n),
       key = "pick_" + MAP;
     switch (e.job) {
+      case "keeper": {
+        const k = "offering" + r,
+          spent = "mat" + r,
+          goods = H.goods[v.border.next];
+        if (f[k]) return tell("おかげで交易が続けられるよ。" + v.border.rumor);
+        if (H.mats(r) < 2)
+          return tell(
+            v.border.rumor,
+            "橋の手入れに" +
+              z.material +
+              "を２個届けてくれない？ お礼は" +
+              IT[goods].n +
+              "とメダル１枚だよ。",
+          );
+        if (
+          await choice(
+            z.material +
+              "を２個届けて、" +
+              IT[goods].n +
+              "とメダル１枚をもらう？",
+            ["届ける", "あとで"],
+          )
+        )
+          return;
+        if (f[k] || H.mats(r) < 2) return;
+        f[spent] -= 2;
+        f[k] = 1;
+        S.medal++;
+        S.inv[goods] = (S.inv[goods] | 0) + 1;
+        save();
+        return tell(
+          "ありがとう！ " + IT[goods].n + "とメダル１枚を受け取ってね。",
+          v.border.rumor,
+        );
+      }
       case "supply": {
         let t = Number(f[key] || 0) - S.steps;
         if (t > 0) return tell("次の採取まで " + t + "歩。");
@@ -369,6 +418,15 @@
     if (e) return false;
     let m = at(x, y);
     if (!m) return false;
+    if (S.steps - (S.fl.wildAt ?? -10) < 7) {
+      note(
+        "戦闘直後は魔物に気づかれません。あと" +
+          (7 - S.steps + S.fl.wildAt) +
+          "歩",
+        650,
+      );
+      return true;
+    }
     engage(m);
     return true;
   });
